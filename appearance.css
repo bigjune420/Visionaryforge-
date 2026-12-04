@@ -235,3 +235,24 @@ html body :is(.vf-appearance-panel,.vf-appearance-panel .vf-sample){
 @media(max-width:360px){
   .vf-appearance-panel .vf-palette-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+/* Carry theme accents into account, review and browsing actions, without
+   changing the semantic red Reject / green Approve moderation buttons. */
+html body :is(#auth button,#profile button,#draft button,#uploads button,
+  #upload-form button,#studio>#logout,#public-filters button,nav button,#refresh-public){
+  background:linear-gradient(130deg,
+    color-mix(in srgb,var(--vf-theme-accent) 37%,#22243a),
+    color-mix(in srgb,var(--vf-theme-bg) 65%,#323048))!important;
+  color:#fff!important;
+  border-color:color-mix(in srgb,var(--vf-theme-accent) 58%,#5d566d)!important;
+}
+html body a:not(.brand):not(.logo):not(.vf-appearance-launcher){
+  color:color-mix(in srgb,var(--vf-theme-accent) 67%,#ffffff)!important;
+}
+html body :is(.hero h1,#channel-name,#community h2,#heading){
+  text-shadow:0 2px 16px color-mix(in srgb,var(--vf-theme-accent) 25%,transparent);
+}
+html body :is(.vf-appearance-panel .vf-palette-custom input,
+  .vf-appearance-panel .vf-palette-option):focus-visible{
+  outline:3px solid var(--vf-theme-glow)!important;
+}
