@@ -127,3 +127,18 @@ create policy "Creator cleans up unlisted preview asset"
    and (storage.foldername(name))[1]=(select auth.uid())::text
    and not exists (select 1 from public.marketplace_artworks m
       where m.preview_path=name and m.status='approved'));
+
+-- Public browsing must not evaluate reviewer table on anonymous requests.
+-- Reviewers have a separate authenticated-only policy; never grant anon access
+-- to the platform_reviewers table.
+drop policy if exists "Marketplace displays approved designs and owner review history" on public.marketplace_artworks;
+create policy "Approved marketplace designs are publicly discoverable"
+ on public.marketplace_artworks for select to anon,authenticated
+ using(status='approved');
+create policy "Creators see their own marketplace submission status"
+ on public.marketplace_artworks for select to authenticated
+ using(owner_id=(select auth.uid()));
+create policy "Market reviewers see submitted artwork"
+ on public.marketplace_artworks for select to authenticated
+ using(exists(select 1 from public.platform_reviewers r
+              where r.user_id=(select auth.uid())));
