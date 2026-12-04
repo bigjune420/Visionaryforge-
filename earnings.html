@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V.F | Creator Earnings Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#eee;background:#0c0c14;font:16px system-ui,-apple-system,sans-serif}a{color:#d6bfff}
+header{background:#141220;border-bottom:1px solid #342d49;padding:18px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font:bold italic 33px Georgia,serif;letter-spacing:.03em;background:linear-gradient(120deg,#fff,#c6a5ff,#8d5cdf);background-clip:text;-webkit-background-clip:text;color:transparent;text-decoration:none}
+main{max-width:850px;padding:24px 16px 60px;margin:0 auto}.muted{color:#bcb4ce}h1{font-size:clamp(30px,6vw,46px);margin:0 0 10px}h2{margin:0 0 12px;font-size:21px}.eyebrow{text-transform:uppercase;color:#c6a5ff;letter-spacing:.15em;font-size:12px;font-weight:700}
+.panel{background:linear-gradient(135deg,#1b1829,#141321);border:1px solid #39334a;border-radius:17px;padding:22px;margin-top:20px;box-shadow:0 8px 26px #0002}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.stat{background:#211d31;border:1px solid #493d60;border-radius:12px;padding:18px}.stat small{display:block;color:#b8afca;margin-bottom:10px}.stat strong{font-size:20px}
+label{display:block;margin:13px 0;color:#f4ecff}select,input[type=checkbox]{accent-color:#9f70ef}select,button{font:inherit;color:#fff;background:#2a243e;border:1px solid #6e568f;border-radius:9px;padding:11px 13px}
+select{min-width:180px;max-width:100%}button{background:#7646bc;cursor:pointer;font-weight:600}button:disabled{opacity:.6;cursor:not-allowed}.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:17px}
+.notice{background:#242037;border-left:3px solid #b690f4;padding:14px;border-radius:5px}.locked{opacity:.9}.status{min-height:24px}footer{padding:20px;color:#b1a9c0;font-size:13px}
+</style></head>
+<body><header><a class="logo" href="index.html" aria-label="Visionaryforge home">V.F</a><a href="account.html">Creator account</a><span class="muted">Earnings Studio</span></header>
+<main><p class="eyebrow">Creator tools · Early access</p><h1>Make your work pay.</h1><p class="muted">Set up your future memberships and tips. Payments are not active yet.</p>
+<div class="panel"><p class="notice"><strong>Preview only:</strong> There is no payment checkout, billing, payout account, or earnings ledger yet. These preferences only tell us how you want to monetize when the secure system launches.</p></div>
+<div class="panel" id="login-note"><h2>Creator sign-in</h2><p id="auth-message" class="muted">Checking your creator account…</p><p><a href="account.html">Sign in or create an account</a></p></div>
+<section id="dashboard" hidden>
+ <div class="panel"><h2>Earnings overview</h2><div class="cards">
+   <div class="stat"><small>Revenue tracking</small><strong>Not connected</strong></div>
+   <div class="stat"><small>Payment processing</small><strong>Disabled</strong></div>
+   <div class="stat"><small>Creator payouts</small><strong>Not available</strong></div>
+ </div><p class="muted">No balances or revenue figures are shown until verified payments and an audited ledger are implemented.</p></div>
+ <div class="panel"><h2>Monetization preferences</h2><form id="prefs">
+  <label><input type="checkbox" id="membership"> I'm interested in offering paid channel memberships</label>
+  <label>Proposed monthly membership price
+   <select id="price"><option value="299">$2.99</option><option value="499">$4.99</option><option value="999">$9.99</option><option value="1499">$14.99</option></select></label>
+  <label><input type="checkbox" id="tips"> I'm interested in receiving fan tips</label>
+  <div class="actions"><button id="save" type="submit">Save preferences</button><span id="status" class="status" role="status" aria-live="polite"></span></div>
+ </form><p class="muted">Saving these choices does not enable charging anyone. Platform fees, eligibility, creator verification and payouts will be explained before launch.</p></div>
+ <div class="panel locked"><h2>Coming next</h2><p>Secure creator onboarding, membership checkout, payment webhooks, refunds, earnings records and verified payouts.</p></div>
+</section>
+</main><footer>Visionaryforge · Creator monetization preview · No live payments</footer>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
+import {url,key} from './config.js';
+const $=id=>document.getElementById(id);
+const status=m=>$('status').textContent=m;
+const authMessage=m=>$('auth-message').textContent=m;
+if(!url||!key){authMessage('Project connection is not configured.');}else{
+const supabase=createClient(url,key);
+let user=null;
+const {data:authData,error:authError}=await supabase.auth.getUser();
+if(authError||!authData.user){authMessage('Please sign in on the Creator account page first.');}
+else{
+ user=authData.user;
+ $('login-note').hidden=true;$('dashboard').hidden=false;
+ const {data:settings,error:loadError}=await supabase.from('creator_monetization_settings').select('membership_price_cents,membership_interest,tips_interest').eq('user_id',user.id).maybeSingle();
+ if(loadError){status('Unable to load preferences: '+loadError.message);$('save').disabled=true;}
+ else if(settings){
+  $('price').value=String(settings.membership_price_cents);
+  $('membership').checked=settings.membership_interest;
+  $('tips').checked=settings.tips_interest;
+ }
+ $('prefs').addEventListener('submit',async event=>{
+  event.preventDefault();
+  $('save').disabled=true;status('Saving…');
+  const payload={user_id:user.id,membership_price_cents:Number($('price').value),membership_interest:$('membership').checked,tips_interest:$('tips').checked,updated_at:new Date().toISOString()};
+  const {error}=await supabase.from('creator_monetization_settings').upsert(payload,{onConflict:'user_id'});
+  status(error?'Save failed: '+error.message:'Preferences saved. Payments remain disabled.');
+  $('save').disabled=false;
+ });
+}
+}
+</script>
+</body></html>
