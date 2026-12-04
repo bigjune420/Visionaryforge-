@@ -1,10 +1,10 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Visionaryforge | Account</title><style>body{background:#101018;color:#eee;font:16px system-ui;max-width:600px;margin:auto;padding:24px}a{color:#c6a5ff}input,button{box-sizing:border-box;font:inherit;padding:12px;border-radius:8px;border:1px solid #555;background:#252333;color:white;margin:6px 0}input{width:100%}button{cursor:pointer;background:#6240a0}section{margin:24px 0}small{color:#bbb}#upload-file{padding:8px}#uploads{padding-left:21px}#uploads li{padding:9px 0;overflow-wrap:anywhere}#uploads button{margin-right:8px}#upload-submit:disabled{opacity:.5;cursor:wait}@media(max-width:520px){#login button{margin:5px 4px 5px 0}body{padding:16px}}</style><a href="index.html">← Visionaryforge</a><h1>Creator account</h1><p id="status" role="status" aria-live="polite">Loading…</p><section id="auth" hidden><form id="login"><label>Email<input id="email" type="email" required autocomplete="email"></label><label>Password<input id="password" type="password" minlength="8" required autocomplete="current-password"></label><button>Sign in</button><button type="button" id="register">Create account</button> <button type="button" id="forgot">Forgot password?</button></form></section><section id="recovery" hidden><h2>Reset your password</h2><p>Choose a new password for your account.</p><form id="reset"><label>New password<input id="newpassword" type="password" minlength="12" autocomplete="new-password" required></label><button type="submit">Save new password</button></form></section><section id="studio" hidden><button id="logout">Sign out</button><p><a href="earnings.html" style="display:inline-block;background:#3a2857;border:1px solid #8465bc;padding:12px 16px;border-radius:10px;text-decoration:none;font-weight:700">✦ Open Creator Earnings Studio</a></p><h2>Your channel</h2><form id="profile"><label>Display name<input id="name" required maxlength="80"></label><button>Save channel</button></form><h2>Private video uploads</h2>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Visionaryforge | Account</title><style>body{background:#101018;color:#eee;font:16px system-ui;max-width:600px;margin:auto;padding:24px}a{color:#c6a5ff}input,button{box-sizing:border-box;font:inherit;padding:12px;border-radius:8px;border:1px solid #555;background:#252333;color:white;margin:6px 0}input{width:100%}button{cursor:pointer;background:#6240a0}section{margin:24px 0}small{color:#bbb}#upload-file{padding:8px}#uploads{padding-left:21px}#uploads li{padding:9px 0;overflow-wrap:anywhere}#uploads button{margin-right:8px}#upload-submit:disabled{opacity:.5;cursor:not-allowed}#upload-status{padding:11px 13px;margin:10px 0;border-radius:8px;display:none;font-weight:600;line-height:1.45}#upload-status[data-kind="error"]{display:block;background:#4e2028;border:1px solid #fb7f91;color:#fff}#upload-status[data-kind="ok"]{display:block;background:#1f4136;border:1px solid #5ed0a1;color:#e8fff3}#upload-status[data-kind="info"]{display:block;background:#332950;border:1px solid #947bd2;color:#f3eaff}@media(max-width:520px){#login button{margin:5px 4px 5px 0}body{padding:16px}}</style><a href="index.html">← Visionaryforge</a><h1>Creator account</h1><p id="status" role="status" aria-live="polite">Loading…</p><section id="auth" hidden><form id="login"><label>Email<input id="email" type="email" required autocomplete="email"></label><label>Password<input id="password" type="password" minlength="8" required autocomplete="current-password"></label><button>Sign in</button><button type="button" id="register">Create account</button> <button type="button" id="forgot">Forgot password?</button></form></section><section id="recovery" hidden><h2>Reset your password</h2><p>Choose a new password for your account.</p><form id="reset"><label>New password<input id="newpassword" type="password" minlength="12" autocomplete="new-password" required></label><button type="submit">Save new password</button></form></section><section id="studio" hidden><button id="logout">Sign out</button><p><a href="earnings.html" style="display:inline-block;background:#3a2857;border:1px solid #8465bc;padding:12px 16px;border-radius:10px;text-decoration:none;font-weight:700">✦ Open Creator Earnings Studio</a></p><h2>Your channel</h2><form id="profile"><label>Display name<input id="name" required maxlength="80"></label><button>Save channel</button></form><h2>Private video uploads</h2>
 <p><small>Test upload only. Files are private, visible only to your account, and cannot be shared publicly.</small></p>
 <form id="upload-form">
 <label>Video title<input id="upload-title" maxlength="150" required placeholder="Give your video a title"></label>
 <label>Video file (MP4 or WebM, max 30 MB)<input id="upload-file" type="file" accept="video/mp4,video/webm" required></label>
 <button id="upload-submit" type="submit">Upload private video</button>
-<p id="upload-status" role="status" aria-live="polite"></p>
+<p id="upload-status" role="alert" aria-live="assertive"></p>
 </form>
 <h3>Your uploaded videos</h3><ul id="uploads"></ul>
 <video id="private-player" controls playsinline hidden style="width:100%;max-height:320px;background:#000"></video>
@@ -23,6 +23,21 @@ function check(r){if(r.error)throw r.error;return r.data}
 const VIDEO_BUCKET='creator-private-videos';
 const MAX_VIDEO_SIZE=30*1024*1024;
 const formats={'video/mp4':'mp4','video/webm':'webm'};
+const mb=bytes=>(bytes/(1024*1024)).toFixed(1);
+function uploadNotice(message,kind='info'){const el=$('upload-status');el.textContent=message;el.dataset.kind=kind;}
+function validateSelectedVideo(){
+  const file=$('upload-file').files[0];
+  if(!file){uploadNotice('Choose an MP4 or WebM video to test the private uploader.','info');return false;}
+  if(!formats[file.type]){uploadNotice('This file type is not supported. Choose an MP4 or WebM video.','error');return false;}
+  if(file.size===0){uploadNotice('This video file is empty. Please choose a different file.','error');return false;}
+  if(file.size>MAX_VIDEO_SIZE){
+    uploadNotice('Your video is '+mb(file.size)+' MB, but this test uploader accepts only 30 MB. The file was NOT uploaded. Please choose a shorter clip or compress it below 30 MB.','error');
+    return false;
+  }
+  uploadNotice('Ready: '+file.name+' ('+mb(file.size)+' MB of 30 MB maximum). Tap Upload private video.','ok');
+  return true;
+}
+$('upload-file').addEventListener('change',validateSelectedVideo);
 let currentPrivateUrl=null;
 function stopPrivatePlayer(){const player=$('private-player');player.pause();player.removeAttribute('src');player.load();player.hidden=true;currentPrivateUrl=null}
 async function loadUploads(){
@@ -49,13 +64,14 @@ async function loadUploads(){
     li.append(play,del);list.append(li);
   }
 }
-$('upload-form').onsubmit=e=>{e.preventDefault();run(async()=>{
-  if(!user){$('upload-status').textContent='Sign in first.';return}
-  const file=$('upload-file').files[0];const title=$('upload-title').value.trim();
-  if(!file||!title){$('upload-status').textContent='Select a file and enter a title.';return}
-  if(!formats[file.type]){$('upload-status').textContent='Only MP4 and WebM video files are supported.';return}
-  if(file.size<1||file.size>MAX_VIDEO_SIZE){$('upload-status').textContent='This pilot accepts videos up to 30 MB.';return}
-  $('upload-submit').disabled=true;$('upload-status').textContent='Uploading private video…';
+$('upload-form').onsubmit=async e=>{
+  e.preventDefault();
+  if(!user){uploadNotice('Sign in first.','error');return}
+  const file=$('upload-file').files[0],title=$('upload-title').value.trim();
+  if(!file||!title){uploadNotice('Select a video and enter a title.','error');return}
+  if(!validateSelectedVideo())return;
+  const submit=$('upload-submit');submit.disabled=true;submit.textContent='Uploading…';
+  uploadNotice('Uploading '+mb(file.size)+' MB privately. Keep this page open until it finishes.','info');
   const path=user.id+'/'+crypto.randomUUID()+'.'+formats[file.type];
   try{
     const result=await s.storage.from(VIDEO_BUCKET).upload(path,file,{contentType:file.type,upsert:false});
@@ -65,10 +81,13 @@ $('upload-form').onsubmit=e=>{e.preventDefault();run(async()=>{
       await s.storage.from(VIDEO_BUCKET).remove([path]);
       throw saved.error;
     }
-    $('upload-form').reset();$('upload-status').textContent='Private upload complete. It is not public.';
+    $('upload-form').reset();
     await loadUploads();
-  }finally{$('upload-submit').disabled=false}
-})};
+    uploadNotice('Success! Your video has been uploaded privately. It is not published to other users.','ok');
+  }catch(error){
+    uploadNotice('Upload failed: '+(error?.message||'Network error')+'. Your video has not been published.','error');
+  }finally{submit.disabled=false;submit.textContent='Upload private video'}
+};
 
 async function refresh(){if(recovery)return;const session=check(await s.auth.getSession());user=session.session?check(await s.auth.getUser())?.user:null; $('auth').hidden=!!user;$('studio').hidden=!user;if(!user){stopPrivatePlayer();status('Sign in or create an account.');return}status('Signed in as '+user.email);await loadUploads().catch(e=>{$('upload-status').textContent='Unable to load private uploads: '+e.message});const p=check(await s.from('profiles').select('display_name').eq('id',user.id).maybeSingle());$('name').value=p?.display_name||'';const rows=check(await s.from('video_drafts').select('id,title').eq('owner_id',user.id).order('created_at',{ascending:false}));$('drafts').replaceChildren();for(const row of rows){const li=document.createElement('li');li.textContent=row.title+' ';const b=document.createElement('button');b.textContent='Delete';b.onclick=()=>run(async()=>{check(await s.from('video_drafts').delete().eq('id',row.id));await refresh()});li.append(b);$('drafts').append(li)}}
 $('login').onsubmit=e=>{e.preventDefault();run(async()=>{check(await s.auth.signInWithPassword({email:$('email').value,password:$('password').value}));await refresh()})};$('register').onclick=()=>run(async()=>{if(!$('login').reportValidity())return;const d=check(await s.auth.signUp({email:$('email').value.trim(),password:$('password').value,options:{emailRedirectTo:redirectUrl}}));if(d.session)await refresh();else status('Check your email to confirm your account.')});$('forgot').onclick=()=>run(async()=>{const email=$('email').value.trim();if(!email||!$('email').checkValidity()){status('Enter a valid email first.');return}check(await s.auth.resetPasswordForEmail(email,{redirectTo:redirectUrl}));status('If this email has an account, check your inbox for reset instructions.')});
