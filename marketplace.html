@@ -183,19 +183,46 @@ async function prepareDesign(file,kind){
     let original=await canvasBlob(canvas,'image/webp',0.82);
     if(!original||original.type!=='image/webp')original=await canvasBlob(canvas,'image/jpeg',0.72);
     if(!original||original.size>4*1024*1024)throw Error('Image is too large to submit. Try a smaller picture.');
+    // Upload a low-resolution, repeatedly watermarked derivative.
+    // Original bytes never go to the public preview bucket.
     const preview=document.createElement('canvas');
-    const w=kind==='banner'?900:640;
-    const factor=w/canvas.width;
-    preview.width=w;preview.height=Math.max(1,Math.round(canvas.height*factor));
-    const p=preview.getContext('2d');p.drawImage(canvas,0,0,preview.width,preview.height);
-    p.save();p.translate(preview.width/2,preview.height/2);p.rotate(-Math.PI/12);
-    p.font='bold '+Math.max(22,Math.round(preview.width/13))+'px system-ui';
-    p.textAlign='center';p.fillStyle='rgba(255,255,255,0.69)';
-    p.shadowColor='rgba(0,0,0,.7)';p.shadowBlur=8;
-    p.fillText('V.F PREVIEW',0,0,preview.width*.85);p.restore();
-    let thumb=await canvasBlob(preview,'image/webp',0.65);
-    if(!thumb||thumb.type!=='image/webp')thumb=await canvasBlob(preview,'image/jpeg',0.60);
-    if(!thumb||thumb.size>1048576)throw Error('Image preview is too large. Try a smaller picture.');
+    const maxW=kind==='banner'?640:520;
+    const maxH=kind==='banner'?270:520;
+    const factor=Math.min(1,maxW/canvas.width,maxH/canvas.height);
+    preview.width=Math.max(1,Math.round(canvas.width*factor));
+    preview.height=Math.max(1,Math.round(canvas.height*factor));
+    const p=preview.getContext('2d');
+    if(!p)throw Error('Image preview editing is unavailable.');
+    p.drawImage(canvas,0,0,preview.width,preview.height);
+    p.fillStyle='rgba(6,9,22,.23)';
+    p.fillRect(0,0,preview.width,preview.height);
+    p.save();
+    p.translate(preview.width/2,preview.height/2);
+    p.rotate(-Math.PI/7);
+    p.textAlign='center';p.textBaseline='middle';
+    p.font='800 '+Math.max(21,Math.round(preview.width/14))+'px system-ui';
+    p.fillStyle='rgba(255,255,255,.65)';
+    p.strokeStyle='rgba(0,0,0,.83)';p.lineWidth=3;
+    const stepX=Math.max(165,preview.width*.57);
+    const stepY=Math.max(90,preview.height*.35);
+    for(let y=-preview.height*1.6;y<=preview.height*1.6;y+=stepY){
+      for(let x=-preview.width*1.6;x<=preview.width*1.6;x+=stepX){
+        const stagger=(Math.round(y/stepY)%2)*stepX*.5;
+        p.strokeText('V.F PREVIEW',x+stagger,y,stepX*.9);
+        p.fillText('V.F PREVIEW',x+stagger,y,stepX*.9);
+      }
+    }
+    p.restore();
+    const foot=Math.max(28,Math.min(39,preview.height*.15));
+    p.fillStyle='rgba(4,6,15,.94)';
+    p.fillRect(0,preview.height-foot,preview.width,foot);
+    p.font='bold '+Math.max(10,Math.round(preview.width/44))+'px system-ui';
+    p.fillStyle='#ffffff';p.textAlign='center';p.textBaseline='middle';
+    p.fillText('PREVIEW ONLY · ORIGINAL LOCKED',preview.width/2,preview.height-foot/2,
+      preview.width*.98);
+    let thumb=await canvasBlob(preview,'image/webp',0.55);
+    if(!thumb||thumb.type!=='image/webp')thumb=await canvasBlob(preview,'image/jpeg',0.53);
+    if(!thumb||thumb.size>1048576)throw Error('Preview is too large. Try a smaller picture.');
     return {original,thumb};
   }finally{bitmap.close?.();}
 }
