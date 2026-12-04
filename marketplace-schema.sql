@@ -234,3 +234,10 @@ select id,owner_id,kind,title,description,price_cents,preview_path,requested_at,
 from public.marketplace_artworks where status='approved';
 revoke all on public.marketplace_catalog from public,anon,authenticated;
 grant select on public.marketplace_catalog to anon,authenticated;
+
+-- Eliminate public SECURITY DEFINER privilege for creator-driven retirement.
+create policy "Creator may retire their own artwork"
+ on public.marketplace_artworks for update to authenticated
+ using(owner_id=(select auth.uid()) and status in ('pending','approved','rejected'))
+ with check(owner_id=(select auth.uid()) and status='retired');
+alter function public.retire_my_marketplace_artwork(uuid) security invoker;
