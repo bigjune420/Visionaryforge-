@@ -39,6 +39,11 @@
 
   function pick() {
     if (document.hidden) return choose(null);
+    // Never allow a muted tile preview to interrupt intentional full playback.
+    const manualVideoPlaying = Array.from(document.querySelectorAll('video')).some(
+      video => !video.paused && !video.classList.contains('inline-preview')
+    );
+    if (manualVideoPlaying) return choose(null);
     const visible = Array.from(entries.values()).filter(e => e.ratio >= MIN_VISIBLE && e.stage.isConnected);
     visible.sort((a, b) => b.ratio - a.ratio || a.order - b.order);
     choose(visible[0] || null);
@@ -66,9 +71,12 @@
       entry.media.hidden = false;
       entry.media.load();
       await entry.media.play(); // Muted inline autoplay is allowed by most mobile browsers.
+      if (requestId !== generation || focused !== entry || document.hidden ||
+          entry.ratio < MIN_VISIBLE) { stop(entry); return; }
       entry.stage.classList.add('previewing');
       entry.hint.textContent = 'Muted preview · Play for sound';
     } catch (error) {
+      if (requestId !== generation) return;
       stop(entry, true);
       entry.media.hidden = true;
       entry.hint.textContent = 'Preview unavailable · Tap Play';
@@ -111,6 +119,10 @@
     choose(null); // Explicit manual Play cancels pending muted previews.
   }
 
+  document.addEventListener('play', event => {
+    // Tapping Play in a normal player takes priority over every scheduled preview.
+    if (!event.target.classList?.contains('inline-preview')) choose(null);
+  }, true);
   document.addEventListener('visibilitychange', pick);
   window.addEventListener('pagehide', () => choose(null));
   window.addEventListener('scroll', pick, { passive: true });
