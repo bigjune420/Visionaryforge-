@@ -220,3 +220,17 @@ create policy "Creator cleans up unlisted original asset"
  and not exists(select 1 from public.marketplace_artworks m
    join public.marketplace_purchase_entitlements e on e.artwork_id=m.id
    where m.asset_path=name and e.verified_at is not null and e.revoked_at is null));
+
+-- Strict owner's-rights rule. No original may be shared until paid verification.
+drop policy if exists "Free approved originals may be applied by visitors" on storage.objects;
+alter table public.marketplace_artworks drop constraint if exists marketplace_artworks_price_cents_check;
+alter table public.marketplace_artworks add constraint marketplace_artworks_price_cents_check
+ check(price_cents between 1 and 1000000);
+-- Deliberately withhold all original paths from the public catalog.
+create or replace view public.marketplace_catalog with (security_invoker=true) as
+select id,owner_id,kind,title,description,price_cents,preview_path,requested_at,
+ null::text as free_asset_path,
+ 'approved'::text as status
+from public.marketplace_artworks where status='approved';
+revoke all on public.marketplace_catalog from public,anon,authenticated;
+grant select on public.marketplace_catalog to anon,authenticated;
