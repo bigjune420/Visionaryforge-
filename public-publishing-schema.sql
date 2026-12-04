@@ -51,7 +51,6 @@ create policy "Creators may request review for only their own uploads"
  with check (
   owner_id=(select auth.uid()) and status='pending'
   and reviewed_at is null and reviewed_by is null
-  and exists(select 1 from public.creator_uploads u where u.id=upload_id and u.owner_id=(select auth.uid()))
  );
 create policy "Only reviewers may approve or reject"
  on public.publication_requests for update to authenticated
@@ -112,3 +111,8 @@ create policy "Reviewers can preview submitted files"
 -- RLS does not protect TRUNCATE; remove unnecessary relation privileges
 -- for the publicly discoverable upload metadata table.
 revoke truncate, trigger, references on public.creator_uploads from anon, authenticated;
+
+-- Important: avoid referencing creator_uploads in this INSERT RLS policy.
+-- That table's public SELECT policy references publication_requests, which
+-- otherwise creates an RLS recursion. The (upload_id,owner_id) foreign key
+-- above proves that the requester actually owns the selected upload.
