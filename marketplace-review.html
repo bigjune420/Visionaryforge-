@@ -16,7 +16,7 @@ button:disabled{opacity:.5}button.approve{background:#186f59}button.reject{backg
 </style><link rel="stylesheet" href="appearance.css"><script defer src="appearance.js"></script></head>
 <body><header><a class="logo" href="index.html">V.F</a><a href="marketplace.html">Marketplace</a><a href="review.html">Video Review</a><a href="account.html">Creator Studio</a></header>
 <main><p>VISIONARYFORGE · TRUST &amp; SAFETY</p><h1>Review skins &amp; banners</h1>
-<p class="notice">Only review designs the creator owns or has rights to license. Check for misleading claims, copied artwork, inappropriate content and prohibited material. Approval publishes a watermarked preview; paid purchases remain disabled.</p>
+<p class="notice">Only review designs the creator owns or has rights to license. Check for stolen artwork, deceptive claims, prohibited material and clear repeated watermarks. Reject any preview that looks like an unwatermarked, high-resolution original. Approval publishes only the preview; originals require verified payment.</p>
 <p id="review-status" aria-live="polite">Checking reviewer permission…</p>
 <section id="queue" hidden><h2>Awaiting approval</h2><div id="market-review-grid"></div></section></main>
 <script type="module">
@@ -42,16 +42,28 @@ else{
     for(const request of requests){
       const card=make('article');card.className='card';
       const image=make('img');image.alt='Watermarked preview of '+request.title;
-      const {data:signed,error:imgError}=await s.storage.from('vf-marketplace-previews').createSignedUrl(request.preview_path,300);
+      const {data:signed,error:imgError}=await s.storage.from('vf-marketplace-previews').createSignedUrl(request.preview_path,120);
       if(!imgError&&signed?.signedUrl)image.src=signed.signedUrl;
       const title=make('h3',request.title);
       const details=make('p',(request.kind==='skin'?'Skin':'Banner')+' · '+
-        (request.price_cents===0?'Free':'$'+(request.price_cents/100).toFixed(2)+' planned')+
+        ('$'+(request.price_cents/100).toFixed(2)+' planned')+
         ' · Rights declared: '+(request.original_rights_confirmed?'Yes':'No'));
       const description=make('p',request.description||'No description provided.');
-      const approve=make('button','Approve');approve.className='approve';
+      const safetyLabel=make('label');
+      safetyLabel.style.display='flex';safetyLabel.style.alignItems='flex-start';
+      safetyLabel.style.gap='10px';safetyLabel.style.lineHeight='1.45';
+      const safetyCheck=make('input');safetyCheck.type='checkbox';
+      safetyCheck.setAttribute('aria-label','Confirm paid artwork preview is watermarked and low resolution');
+      safetyLabel.append(safetyCheck,make('span',
+        'I verified this is a reduced-size, visibly watermarked preview—not the clean original.'));
+      const approve=make('button','Approve');approve.className='approve';approve.disabled=true;
       const reject=make('button','Reject');reject.className='reject';
+      safetyCheck.onchange=()=>{approve.disabled=!safetyCheck.checked;};
       async function decide(next){
+        if(next==='approved'&&!safetyCheck.checked){
+          $('review-status').textContent='Check the preview and confirm its watermark before approving.';
+          return;
+        }
         if(!confirm(next==='approved'?
           'Approve this creator-owned design for marketplace discovery? No paid checkout is active.':
           'Reject this design? It will remain private.'))return;
@@ -62,10 +74,10 @@ else{
             .select('id,status').maybeSingle();
           if(saveError||!done)throw saveError||Error('This submission is no longer pending.');
           await loadQueue();
-        }catch(error){$('review-status').textContent='Could not save decision: '+error.message;approve.disabled=false;reject.disabled=false;}
+        }catch(error){$('review-status').textContent='Could not save decision: '+error.message;approve.disabled=!safetyCheck.checked;reject.disabled=false;}
       }
       approve.onclick=()=>decide('approved');reject.onclick=()=>decide('rejected');
-      card.append(image,title,details,description,approve,reject);grid.append(card);
+      card.append(image,title,details,description,safetyLabel,approve,reject);grid.append(card);
     }
   }
   await loadQueue();
