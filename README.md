@@ -60,3 +60,7 @@ The staging branch is `chatgpt/connect-supabase-2026-12-04`. Do not merge it int
 - **Limitations:** Passing static checks does **not** establish working email delivery, correct Supabase redirect configuration, or RLS isolation between real user accounts.
 
 Do not enable open public video publishing until moderation, abuse prevention, reliable video ingestion and storage limits are implemented.
+
+## Netlify preview status
+
+The GitHub repository is now connected to the existing Netlify project `visionaryforge-staging`. The initial deployed version was from `main`, which is deliberately preserved. This branch contains the updated creator account; deploy it as a PR Deploy Preview or branch deploy for browser acceptance tests before merging.
