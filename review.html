@@ -20,7 +20,16 @@ video{display:block;width:100%;max-height:420px;background:#000;border-radius:10
 <div class="warning"><strong>Review checklist:</strong> Play the video and evaluate whether it is suitable for public release, including creator rights, prohibited content, and safety. Approving gives visitors access to the video using a time-limited playback link.</div>
 <p id="state" role="status" aria-live="polite">Checking reviewer access…</p>
 <section id="queue" hidden><h2>Waiting for approval</h2><div id="pending"></div></section>
-</main><script type="module">
+</main><script>
+// Stop other preview videos when a reviewer plays a new one.
+document.addEventListener('play',event=>{
+  const current=event.target;
+  if(!(current instanceof HTMLMediaElement))return;
+  for(const other of document.querySelectorAll('video,audio')){
+    if(other!==current&&!other.paused)other.pause();
+  }
+},true);
+</script><script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
 import {url,key} from './config.js';
 const s=createClient(url,key);
@@ -35,7 +44,7 @@ else{
  else {
    document.getElementById('queue').hidden=false;
    async function loadQueue(){
-      pendingEl.replaceChildren();state.textContent='Loading review requests…';
+      pendingEl.querySelectorAll('video').forEach(video=>video.pause());pendingEl.replaceChildren();state.textContent='Loading review requests…';
       const {data:requests,error}=await s.from('publication_requests')
        .select('upload_id,owner_id,status,requested_at')
        .eq('status','pending').order('requested_at',{ascending:true}).limit(60);
