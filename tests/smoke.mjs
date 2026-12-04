@@ -14,6 +14,8 @@ const monetizeSchema = file('monetization-schema.sql');
 const privateVideoSchema = file('private-video-schema.sql');
 const review = file('review.html');
 const publishingSchema = file('public-publishing-schema.sql');
+const appearanceStyles = file('appearance.css');
+const appearanceScript = file('appearance.js');
 const channelsSchema = file('channels-thumbnails-schema.sql');
 const premiumStyles = file('premium.css');
 const studioStyles = file('creator-studio.css');
@@ -272,5 +274,61 @@ assert.match(channelsSchema,/for update to authenticated/);
 assert.match(channelsSchema,/create policy "Approved video thumbnails are discoverable"/);
 assert.match(channelsSchema,/bucket_id='creator-thumbnails'/);
 assert.match(channelsSchema,/p\.status='approved'/);
+
+
+// Customer appearance settings: accessible, persistent and scoped to their device.
+for (const [label, page] of [['Discover',home],['Account',account],['Channel',channel],['Earnings',earnings],['Review',review]]) {
+  assert.ok(page.includes('href="appearance.css"'), label+' loads appearance styles');
+  assert.ok(page.includes('defer src="appearance.js"'), label+' loads the shared appearance picker');
+}
+new Function(appearanceScript); // Parse theme JS without executing browser UI.
+assert.match(appearanceScript,/STORAGE_KEY = 'vf-appearance-v1'/);
+assert.match(appearanceScript,/localStorage\.setItem\(STORAGE_KEY,/);
+assert.match(appearanceScript,/localStorage\.getItem\(STORAGE_KEY\)/);
+assert.ok(appearanceScript.includes("image/jpeg")&&appearanceScript.includes("image/webp"),'Photos are restricted to standard raster formats');
+assert.ok(appearanceScript.includes("canvas.toDataURL('image/webp'"),'Customer photos are resized and compressed locally');
+assert.ok(appearanceScript.includes('colorsFromImage(image)'),'Skin accent colors are derived from the image');
+assert.ok(appearanceScript.includes("skin not applied")===false,'Photo failures are not silently ignored');
+assert.ok(appearanceScript.includes('image stays on this device.'),'UI explains privacy');
+assert.ok(!/\.upload\s*\(|fetch\s*\(/.test(appearanceScript),'Photo skins are not uploaded to any server');
+assert.ok(appearanceScript.includes("file.size > 16 * 1024 * 1024"),'Oversized image uploads are refused');
+assert.ok(appearanceScript.includes('validImage(value.image)'), 'Restored data URLs are validated');
+assert.ok(appearanceScript.includes('fontSelect.onchange'), 'Font choices apply interactively');
+assert.ok(appearanceScript.includes('modeSelect.onchange'), 'Photo effects apply interactively');
+assert.ok(appearanceScript.includes("panel.setAttribute('role', 'dialog')"),'Settings have an accessible dialog');
+assert.ok(appearanceStyles.includes('html.vf-has-skin body'),'Custom artwork covers site background');
+assert.ok(appearanceStyles.includes('html.vf-skin-neon'),'Neon skin exists');
+assert.ok(appearanceStyles.includes('html.vf-skin-comic'),'Comic Pop skin exists');
+assert.ok(appearanceStyles.includes('html.vf-skin-dreamy'),'Dreamy skin exists');
+assert.ok(appearanceStyles.includes('font-family:var(--vf-user-font)!important'),'Chosen font applies to app UI');
+assert.ok(appearanceStyles.includes('html body .brand-mark'),'Brand identity remains distinct from user typography');
+
+// Verify a saved preference applies to the document even before the panel mounts.
+const themeClasses=new Set(),themeProperties=new Map(),themeEvents=new Map();
+const themeDocument={
+  readyState:'loading',
+  documentElement:{
+    style:{setProperty:(name,value)=>themeProperties.set(name,value),
+      removeProperty:name=>themeProperties.delete(name)},
+    classList:{toggle:(name,flag)=>flag?themeClasses.add(name):themeClasses.delete(name),
+      add:name=>themeClasses.add(name),remove:name=>themeClasses.delete(name)}
+  },
+  head:{append:()=>{}},
+  createElement:tag=>({tagName:tag,dataset:{}}),
+  addEventListener:(name,cb)=>themeEvents.set(name,cb)
+};
+const themeSaved={
+  font:'elegant',mode:'neon',image:'data:image/png;base64,YWJjZA==',
+  accent:'#ab55cc',glow:'#66bbaa'
+};
+const themeStorage={getItem:()=>JSON.stringify(themeSaved),setItem:()=>{}};
+runInNewContext(appearanceScript,{
+  document:themeDocument,window:{addEventListener:()=>{}},localStorage:themeStorage
+});
+assert.ok(themeClasses.has('vf-has-skin'),'Saved photo skin is restored');
+assert.ok(themeClasses.has('vf-skin-neon'),'Saved skin effect is restored');
+assert.ok(themeProperties.get('--vf-user-font').includes('Playfair Display'),'Saved font is restored');
+assert.ok(themeProperties.get('--vf-skin-image').startsWith('url("data:image/png;base64,'),'Saved photo renders as CSS background');
+assert.equal(themeProperties.get('--vf-skin-accent'),'#ab55cc','Saved accent color is restored');
 
 console.log('Static smoke checks passed. Live auth, email and isolation still require a staging test.');
