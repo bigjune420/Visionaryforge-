@@ -480,6 +480,9 @@ assert.match(marketplaceSchema,/create policy "Verified paying buyer may access 
 assert.match(marketplaceSchema,/e\.buyer_id=\(select auth\.uid\(\)\)/);
 assert.match(marketplaceSchema,/e\.verified_at is not null and e\.revoked_at is null/);
 assert.match(marketplaceSchema,/null::text as free_asset_path/);
+assert.match(marketplaceSchema,/create policy "Creator may retire their own artwork"/);
+assert.match(marketplaceSchema,/alter function public\.retire_my_marketplace_artwork\(uuid\) security invoker/);
+
 assert.ok(marketplace.includes("p.fillText('PREVIEW ONLY · ORIGINAL LOCKED'"),'Previews are visibly marked as not licensed');
 assert.ok(marketplace.includes("p.fillText('V.F PREVIEW'"),'Previews contain repeated watermarks');
 assert.ok(marketplace.includes("const maxW=kind==='banner'?640:520"),'Preview is reduced resolution');
