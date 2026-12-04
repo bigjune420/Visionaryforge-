@@ -342,3 +342,37 @@ html body :is(.public-item,.tile,.channel-card) .vf-card-info
   width:100%!important;
   white-space:normal;
 }
+
+/* An optional independent creator banner sits above the page skin. */
+html.vf-has-banner body :is(.hero,#channel-banner){
+  background-image:linear-gradient(95deg,rgba(6,8,20,.60),rgba(8,10,24,.12)),
+    var(--vf-banner-image)!important;
+  background-position:center!important;
+  background-size:cover!important;
+  background-repeat:no-repeat!important;
+  border-color:var(--vf-theme-accent)!important;
+}
+html.vf-has-banner body :is(.hero,#channel-banner) :is(h1,h2,p){
+  text-shadow:0 3px 15px #020209,0 1px 5px #020209!important;
+}
+/* Marketplace uses the same saved colors as the rest of the app. */
+html body .vf-market-hero{
+  background:linear-gradient(120deg,
+    color-mix(in srgb,var(--vf-theme-bg) 66%,var(--vf-theme-accent)),
+    color-mix(in srgb,var(--vf-theme-bg) 83%,#184457))!important;
+  border-color:var(--vf-theme-accent)!important;
+}
+html body .vf-market-card{
+  background:color-mix(in srgb,var(--vf-theme-bg) 85%,#20243c)!important;
+  border-color:color-mix(in srgb,var(--vf-theme-accent) 45%,#36354a)!important;
+}
+html body .vf-market-card .vf-market-info{
+  background:var(--vf-card-info-bg)!important;
+  color:var(--vf-card-detail-color)!important;
+}
+html body .vf-market-card .vf-market-info h3{
+  color:var(--vf-card-title-color)!important;
+}
+html body .vf-market-card .vf-market-info :is(p,small,span){
+  color:var(--vf-card-detail-color)!important;
+}
