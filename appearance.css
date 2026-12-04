@@ -1,0 +1,107 @@
+/* V.F Personalize — accessible, device-local fonts and photo skins. */
+/* Font downloads occur only when a visitor chooses a non-system font. */
+:root{--vf-user-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--vf-skin-accent:#d1a3ff;--vf-skin-glow:#67dbe2}
+html body,html body button,html body input,html body select,html body textarea,
+html body h1,html body h2,html body h3,html body h4,html body nav,
+html body a:not(.brand):not(.logo),html body p,html body small,html body label{
+  font-family:var(--vf-user-font)!important;
+}
+html body .brand,html body .brand-mark,html body .logo{
+  font-family:Georgia,"Times New Roman",serif!important;
+}
+html.vf-has-skin body{
+  background-image:linear-gradient(125deg,rgba(7,8,17,.88),rgba(8,14,26,.79)),var(--vf-skin-image)!important;
+  background-size:cover!important;
+  background-attachment:fixed!important;
+  background-position:center center!important;
+}
+html.vf-has-skin body header{background:rgba(10,13,24,.88)!important;backdrop-filter:blur(14px)}
+html.vf-has-skin body :is(.public-item,.tile,.channel-card,.review,#channel-watch,#public-watch,form,#uploads li){
+  background:rgba(13,16,30,.84)!important;
+  border-color:color-mix(in srgb,var(--vf-skin-accent) 45%,#42445d)!important;
+  backdrop-filter:blur(12px)
+}
+html.vf-has-skin body :is(.hero,#channel-banner){
+  background:linear-gradient(110deg,rgba(15,16,29,.84),rgba(35,24,50,.56),rgba(7,29,40,.75))!important;
+  border-color:var(--vf-skin-accent)!important;
+}
+html.vf-has-skin body :is(.primary,.preview-play,#upload-submit){
+  box-shadow:0 3px 20px color-mix(in srgb,var(--vf-skin-accent) 25%,transparent)
+}
+html.vf-has-skin body :is(a:not(.brand):not(.logo),.tag){accent-color:var(--vf-skin-accent)}
+html.vf-skin-neon body :is(.hero,#channel-banner,.public-item,.channel-card){
+  box-shadow:0 0 0 1px var(--vf-skin-accent),0 0 32px color-mix(in srgb,var(--vf-skin-accent) 31%,transparent)!important
+}
+html.vf-skin-neon body :is(.preview-play,.primary,#upload-submit){
+  border-color:var(--vf-skin-accent)!important
+}
+html.vf-skin-comic body :is(.hero,#channel-banner,.public-item,.tile,.channel-card){
+  border:3px solid var(--vf-skin-accent)!important;
+  border-radius:7px!important;
+  box-shadow:7px 7px 0 rgba(0,0,0,.8)!important
+}
+html.vf-skin-comic body :is(.primary,.preview-play,#upload-submit){
+  border-radius:6px!important;text-transform:uppercase;letter-spacing:.04em
+}
+html.vf-skin-dreamy body :is(.hero,#channel-banner,.public-item,.tile,.channel-card){
+  border-color:var(--vf-skin-glow)!important;
+  box-shadow:0 7px 38px color-mix(in srgb,var(--vf-skin-accent) 22%,transparent)!important;
+  border-radius:24px!important;
+}
+.vf-appearance-launcher{
+  position:fixed!important;right:max(14px,env(safe-area-inset-right))!important;
+  bottom:calc(16px + env(safe-area-inset-bottom))!important;
+  z-index:9999!important;min-height:46px!important;
+  display:flex!important;align-items:center;gap:7px;
+  border:1px solid #d0bbff!important;border-radius:26px!important;
+  padding:11px 15px!important;font:700 13px var(--vf-user-font)!important;
+  color:#fff!important;background:#46347be8!important;
+  backdrop-filter:blur(14px);box-shadow:0 8px 26px #05030cb8!important;
+  cursor:pointer;
+}
+.vf-appearance-launcher:hover{background:#62469f!important}
+.vf-appearance-panel{
+  position:fixed!important;right:max(12px,env(safe-area-inset-right))!important;
+  bottom:calc(76px + env(safe-area-inset-bottom))!important;
+  z-index:10000!important;width:min(390px,calc(100vw - 24px))!important;
+  max-height:min(78vh,650px)!important;overflow:auto!important;
+  background:linear-gradient(150deg,#20203c,#101926)!important;color:#f8f4ff!important;
+  border:1px solid #a99bd2!important;border-radius:19px!important;
+  box-shadow:0 18px 60px #000c!important;
+  padding:19px!important;text-align:left!important;font:15px system-ui,sans-serif!important;
+}
+.vf-appearance-panel[hidden]{display:none!important}
+.vf-appearance-panel *{box-sizing:border-box}
+.vf-appearance-panel h2{color:#fff;font:800 24px system-ui,sans-serif!important;letter-spacing:-.02em;margin:0 0 7px!important}
+.vf-appearance-panel p{font:14px/1.5 system-ui,sans-serif!important;color:#e3ddef!important;margin:0 0 17px!important}
+.vf-appearance-panel label{display:block!important;color:#fbf8ff!important;font:650 13px system-ui,sans-serif!important;margin:14px 0 6px!important}
+.vf-appearance-panel select,.vf-appearance-panel input[type=file]{
+  width:100%!important;min-height:45px!important;color:#fff!important;
+  background:#27243e!important;border:1px solid #827aa0!important;
+  border-radius:10px!important;padding:9px!important;margin:0!important;
+  font:14px system-ui,sans-serif!important
+}
+.vf-appearance-panel input[type=file]::file-selector-button{
+  border:0;border-radius:7px;background:#7055a8;color:#fff;padding:8px;
+}
+.vf-appearance-panel .vf-buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.vf-appearance-panel button:not(.vf-close){
+  border:1px solid #a28bd4!important;border-radius:9px!important;
+  background:#3f3362!important;color:#fff!important;
+  padding:9px 12px!important;font:700 13px system-ui,sans-serif!important;
+  min-height:40px!important;cursor:pointer;
+}
+.vf-appearance-panel button:focus-visible,.vf-appearance-launcher:focus-visible,
+.vf-appearance-panel select:focus-visible,.vf-appearance-panel input:focus-visible{
+  outline:3px solid #6ff0ef!important;outline-offset:2px
+}
+.vf-appearance-panel .vf-top{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.vf-appearance-panel .vf-close{border:0!important;background:#3d344d!important;color:#fff!important;
+  border-radius:50%!important;width:36px;height:36px;padding:0!important;cursor:pointer;font-size:21px}
+.vf-appearance-panel .vf-sample{margin-top:13px;padding:15px;border:1px solid #796da0;border-radius:12px;
+  background:linear-gradient(115deg,#2b3155,#22263d);color:#f7ecff}
+.vf-appearance-panel .vf-sample strong{font-family:var(--vf-user-font)!important;font-size:21px}
+.vf-appearance-panel .vf-hint{font-size:12px!important;color:#c9c7dc!important;margin:8px 0!important}
+.vf-appearance-panel .vf-message{min-height:18px;font-size:13px!important;color:#c8f5db!important;margin:10px 0 0!important}
+@media(max-width:520px){.vf-appearance-launcher{font-size:12px!important;padding:10px 13px!important}
+.vf-appearance-panel{max-height:72vh!important}}
