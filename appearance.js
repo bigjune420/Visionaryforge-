@@ -65,7 +65,7 @@
   const defaults = () => ({ font: 'original', mode: 'cinematic', image: null,
     accent: '#d1a3ff', glow: '#67dbe2', visibility: 85,
     palette:'photo',themeBg:'#0c0b19',themeAccent:'#d1a3ff',themeGlow:'#67dbe2',
-    cardBg:null,cardTitle:null,cardMeta:null });
+    cardBg:null,cardTitle:null,cardMeta:null,bannerImage:null });
   const validImage = data => typeof data === 'string' &&
     /^data:image\/(?:webp|jpeg|png);base64,[a-zA-Z0-9+/=]+$/.test(data) &&
     data.length < 2500000;
@@ -88,7 +88,8 @@
       themeGlow: validColor(value.themeGlow) ? value.themeGlow : '#67dbe2',
       cardBg: validColor(value.cardBg) ? value.cardBg : null,
       cardTitle: validColor(value.cardTitle) ? value.cardTitle : null,
-      cardMeta: validColor(value.cardMeta) ? value.cardMeta : null
+      cardMeta: validColor(value.cardMeta) ? value.cardMeta : null,
+      bannerImage: validImage(value.bannerImage) ? value.bannerImage : null
     };
   }
   function read() {
@@ -150,6 +151,12 @@
     root.style.setProperty('--vf-skin-overlay-strong', (0.12 + hidden * 0.007).toFixed(3));
     root.style.setProperty('--vf-skin-overlay-soft', (0.06 + hidden * 0.006).toFixed(3));
     root.classList.toggle('vf-has-skin', Boolean(state.image));
+    root.classList.toggle('vf-has-banner',Boolean(state.bannerImage));
+    if(state.bannerImage){
+      root.style.setProperty('--vf-banner-image','url("'+state.bannerImage+'")');
+    }else{
+      root.style.removeProperty('--vf-banner-image');
+    }
     for (const name of Object.keys(MODES)) root.classList.remove('vf-skin-' + name);
     if (state.image) {
       // Validated data URLs only; never inject user-entered CSS.
@@ -334,6 +341,10 @@
       <input id="vf-background-strength" type="range" min="20" max="100" step="5" value="85" aria-label="Background photo visibility">
       <p class="vf-hint">Move right to see your photo more clearly; move left for a darker background.</p>
       <p id="vf-photo-state" class="vf-hint"></p>
+      <label for="vf-banner-upload">Personal V.F banner image</label>
+      <input id="vf-banner-upload" type="file" accept="image/jpeg,image/png,image/webp">
+      <p class="vf-hint">Choose a wide image for the top V.F banner. It stays separate from your full-page skin.</p>
+      <button type="button" id="vf-remove-banner">Restore default banner</button>
       <div class="vf-buttons">
         <button type="button" id="vf-remove-photo">Remove photo</button>
         <button type="button" id="vf-reset-appearance">Reset appearance</button>
@@ -447,6 +458,19 @@
         input.disabled = false; input.value = '';
       }
     };
+    panel.querySelector('#vf-banner-upload').onchange=async event=>{
+      const input=event.currentTarget,photo=input.files?.[0];
+      if(!photo)return;
+      input.disabled=true;notice('Preparing your personal V.F banner…');
+      try{
+        const image=await convertPhoto(photo);
+        change({bannerImage:image.image},
+          'Your personal banner is applied to V.F. It remains on this device.');
+      }catch(error){notice('Banner not applied: '+error.message);}
+      finally{input.disabled=false;input.value='';}
+    };
+    panel.querySelector('#vf-remove-banner').onclick=()=>
+      change({bannerImage:null},'Restored the original V.F banner.');
     panel.querySelector('#vf-remove-photo').onclick = () =>
       change({ image: null }, 'Photo removed. Your font choice was kept.');
     panel.querySelector('#vf-reset-appearance').onclick = () =>
@@ -458,6 +482,23 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', buildPanel, { once: true });
   } else { buildPanel(); }
+
+  // Apply an approved free marketplace asset after the visitor explicitly chooses it.
+  // The catalog decides which originals may be fetched; paid images remain restricted.
+  window.VFApplyMarketplaceAsset=async (kind,blob)=>{
+    if(kind!=='skin'&&kind!=='banner')throw Error('Unknown artwork category.');
+    if(!(blob instanceof Blob) || blob.size>16*1024*1024)
+      throw Error('Artwork is not a supported image.');
+    const photo=await convertPhoto(blob);
+    if(kind==='skin'){
+      change({image:photo.image,accent:photo.accent,glow:photo.glow},
+        'Creator skin applied. The artist retains ownership; this is a personal-use license.');
+    }else{
+      change({bannerImage:photo.image},
+        'Creator banner applied. The artist retains ownership; this is a personal-use license.');
+    }
+    return true;
+  };
   window.addEventListener('storage', event => {
     if (event.key === STORAGE_KEY) { state = read(); apply(); }
   });
