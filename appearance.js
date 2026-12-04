@@ -1,0 +1,288 @@
+/* V.F appearance studio: device-local typography and personal photo skins. */
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'vf-appearance-v1';
+  const FONTS = Object.freeze({
+    original: {
+      label: 'V.F Original · Clean',
+      css: 'system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif'
+    },
+    modern: {
+      label: 'Future · Space Grotesk',
+      css: '"Space Grotesk",system-ui,sans-serif',
+      url: 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap'
+    },
+    elegant: {
+      label: 'Elegant · Playfair Display',
+      css: '"Playfair Display",Georgia,serif',
+      url: 'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&display=swap'
+    },
+    headline: {
+      label: 'Cinema · Oswald',
+      css: '"Oswald","Arial Narrow",sans-serif',
+      url: 'https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&display=swap'
+    },
+    friendly: {
+      label: 'Friendly · Nunito',
+      css: '"Nunito","Trebuchet MS",sans-serif',
+      url: 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap'
+    },
+    digital: {
+      label: 'Digital · JetBrains Mono',
+      css: '"JetBrains Mono","Courier New",monospace',
+      url: 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap'
+    }
+  });
+  const MODES = Object.freeze({
+    cinematic: 'Cinematic · Moody film',
+    neon: 'Neon · Electric glow',
+    comic: 'Comic Pop · Bold outlines',
+    dreamy: 'Dreamy · Soft colors'
+  });
+  const defaults = () => ({ font: 'original', mode: 'cinematic', image: null,
+    accent: '#d1a3ff', glow: '#67dbe2' });
+  const validImage = data => typeof data === 'string' &&
+    /^data:image\/(?:webp|jpeg|png);base64,[a-zA-Z0-9+/=]+$/.test(data) &&
+    data.length < 2500000;
+  const validColor = value => typeof value === 'string' &&
+    /^#[0-9a-f]{6}$/i.test(value);
+
+  function validated(raw) {
+    const value = raw && typeof raw === 'object' ? raw : {};
+    return {
+      font: Object.hasOwn(FONTS, value.font) ? value.font : 'original',
+      mode: Object.hasOwn(MODES, value.mode) ? value.mode : 'cinematic',
+      image: validImage(value.image) ? value.image : null,
+      accent: validColor(value.accent) ? value.accent : '#d1a3ff',
+      glow: validColor(value.glow) ? value.glow : '#67dbe2'
+    };
+  }
+  function read() {
+    try { return validated(JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')); }
+    catch { return defaults(); }
+  }
+  let state = read();
+  let fontSelect = null, modeSelect = null, status = null, hasPhoto = null;
+  const loadedFonts = new Set();
+
+  function loadFont(font) {
+    const entry = FONTS[font];
+    if (!entry?.url || loadedFonts.has(font)) return;
+    loadedFonts.add(font);
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = entry.url;
+    link.dataset.vfFont = font;
+    document.head.append(link);
+  }
+  function apply() {
+    const root = document.documentElement;
+    const entry = FONTS[state.font] || FONTS.original;
+    root.style.setProperty('--vf-user-font', entry.css);
+    root.style.setProperty('--vf-skin-accent', state.accent);
+    root.style.setProperty('--vf-skin-glow', state.glow);
+    root.classList.toggle('vf-has-skin', Boolean(state.image));
+    for (const name of Object.keys(MODES)) root.classList.remove('vf-skin-' + name);
+    if (state.image) {
+      // Validated data URLs only; never inject user-entered CSS.
+      root.style.setProperty('--vf-skin-image', 'url("' + state.image + '")');
+      root.classList.add('vf-skin-' + state.mode);
+    } else {
+      root.style.removeProperty('--vf-skin-image');
+    }
+    loadFont(state.font);
+    if (fontSelect) fontSelect.value = state.font;
+    if (modeSelect) modeSelect.value = state.mode;
+    if (hasPhoto) hasPhoto.textContent = state.image ?
+      'Personal skin active on this device' : 'No photo selected · V.F original background';
+  }
+  function persist() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function notice(text) {
+    if (status) status.textContent = text;
+  }
+  function change(patch, description) {
+    state = validated({ ...state, ...patch });
+    apply();
+    notice(persist() ? description : description + ' (saving is blocked by this browser)');
+  }
+
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const hi = Math.max(r, g, b), lo = Math.min(r, g, b), diff = hi - lo;
+    let h = 0;
+    if (diff !== 0) {
+      if (hi === r) h = ((g - b) / diff) % 6;
+      else if (hi === g) h = (b - r) / diff + 2;
+      else h = (r - g) / diff + 4;
+    }
+    return ((Math.round(h * 60) % 360) + 360) % 360;
+  }
+  function colorFromHue(h, shift = 0) {
+    const hue = ((h + shift) % 360 + 360) % 360;
+    const s = .76, l = .72;
+    const x = s * (1 - Math.abs(2 * l - 1));
+    const y = x * (1 - Math.abs((hue / 60) % 2 - 1));
+    const m = l - x / 2;
+    const base = hue < 60 ? [x, y, 0] : hue < 120 ? [y, x, 0] :
+      hue < 180 ? [0, x, y] : hue < 240 ? [0, y, x] :
+      hue < 300 ? [y, 0, x] : [x, 0, y];
+    return '#' + base.map(v => Math.round((v + m) * 255)
+      .toString(16).padStart(2, '0')).join('');
+  }
+  function colorsFromImage(image) {
+    const sample = document.createElement('canvas');
+    sample.width = 24; sample.height = 24;
+    const ctx = sample.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return { accent: '#d1a3ff', glow: '#67dbe2' };
+    ctx.drawImage(image, 0, 0, sample.width, sample.height);
+    const pixels = ctx.getImageData(0, 0, 24, 24).data;
+    let red = 0, green = 0, blue = 0, count = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const [r, g, b, a] = pixels.slice(i, i + 4);
+      if (a < 160) continue;
+      if (Math.max(r, g, b) - Math.min(r, g, b) < 28) continue;
+      red += r; green += g; blue += b; count++;
+    }
+    const hue = count ? rgbToHsl(red / count, green / count, blue / count) : 275;
+    return { accent: colorFromHue(hue), glow: colorFromHue(hue, 110) };
+  }
+  async function convertPhoto(file) {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      throw Error('Choose a JPG, PNG, or WebP image.');
+    }
+    if (!file.size || file.size > 16 * 1024 * 1024) {
+      throw Error('Choose an image smaller than 16 MB.');
+    }
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      image.src = objectUrl;
+      if (typeof image.decode === 'function') await image.decode();
+      else await new Promise((resolve, reject) => {
+        image.onload = resolve; image.onerror = () => reject(Error('Could not open image'));
+      });
+      if (!image.naturalWidth || !image.naturalHeight) {
+        throw Error('Could not read this picture.');
+      }
+      const colors = colorsFromImage(image);
+      const scale = Math.min(1, 1280 / image.naturalWidth, 960 / image.naturalHeight);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw Error('Image editing is unavailable on this device.');
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      let result = canvas.toDataURL('image/webp', .72);
+      if (!result.startsWith('data:image/webp')) result = canvas.toDataURL('image/jpeg', .70);
+      if (result.length >= 2500000) {
+        // Reduce the image for browsers with smaller local-storage allowances.
+        const smaller = document.createElement('canvas');
+        smaller.width = Math.max(1, Math.round(canvas.width * .65));
+        smaller.height = Math.max(1, Math.round(canvas.height * .65));
+        smaller.getContext('2d').drawImage(canvas, 0, 0, smaller.width, smaller.height);
+        result = smaller.toDataURL('image/jpeg', .58);
+      }
+      if (!validImage(result)) throw Error('Image is too large for a local skin. Try a smaller photo.');
+      return { image: result, ...colors };
+    } finally { URL.revokeObjectURL(objectUrl); }
+  }
+
+  function buildPanel() {
+    if (document.querySelector('[data-vf-personalize]')) return;
+    const opener = document.createElement('button');
+    opener.type = 'button'; opener.className = 'vf-appearance-launcher';
+    opener.textContent = '✦ Customize';
+    opener.setAttribute('aria-label', 'Customize fonts and personal photo skin');
+    opener.setAttribute('aria-expanded', 'false');
+    opener.dataset.vfPersonalize = 'true';
+
+    const panel = document.createElement('section');
+    panel.className = 'vf-appearance-panel';
+    panel.hidden = true;
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', 'Customize your V.F appearance');
+    panel.innerHTML = `
+      <div class="vf-top">
+        <div><h2>Make V.F yours</h2><p>Choose your typeface and transform your artwork into a fun app skin.</p></div>
+        <button type="button" class="vf-close" aria-label="Close appearance settings">×</button>
+      </div>
+      <label for="vf-font-picker">App-wide font</label>
+      <select id="vf-font-picker"></select>
+      <div class="vf-sample"><strong>Beyond the ordinary.</strong><div>Make every moment yours ✦</div></div>
+      <label for="vf-photo-mode">Photo-skin effect</label>
+      <select id="vf-photo-mode"></select>
+      <label for="vf-photo-upload">Turn a favorite image into your skin</label>
+      <input id="vf-photo-upload" type="file" accept="image/jpeg,image/png,image/webp">
+      <p class="vf-hint">JPG, PNG or WebP, up to 16 MB. Compressed and saved only on this device — not uploaded to V.F.</p>
+      <p id="vf-photo-state" class="vf-hint"></p>
+      <div class="vf-buttons">
+        <button type="button" id="vf-remove-photo">Remove photo</button>
+        <button type="button" id="vf-reset-appearance">Reset appearance</button>
+      </div>
+      <p id="vf-appearance-status" class="vf-message" role="status" aria-live="polite"></p>
+    `;
+    document.body.append(opener, panel);
+    fontSelect = panel.querySelector('#vf-font-picker');
+    modeSelect = panel.querySelector('#vf-photo-mode');
+    status = panel.querySelector('#vf-appearance-status');
+    hasPhoto = panel.querySelector('#vf-photo-state');
+    for (const [key, font] of Object.entries(FONTS)) {
+      const opt = document.createElement('option'); opt.value = key;
+      opt.textContent = font.label; fontSelect.append(opt);
+    }
+    for (const [key, label] of Object.entries(MODES)) {
+      const opt = document.createElement('option'); opt.value = key;
+      opt.textContent = label; modeSelect.append(opt);
+    }
+    function closePanel() {
+      panel.hidden = true; opener.setAttribute('aria-expanded', 'false');
+      opener.focus();
+    }
+    opener.onclick = () => {
+      panel.hidden = !panel.hidden;
+      opener.setAttribute('aria-expanded', String(!panel.hidden));
+      if (!panel.hidden) fontSelect.focus();
+    };
+    panel.querySelector('.vf-close').onclick = closePanel;
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !panel.hidden) closePanel();
+    });
+    fontSelect.onchange = () => change({ font: fontSelect.value }, 'Font applied across V.F.');
+    modeSelect.onchange = () => change({ mode: modeSelect.value }, 'Skin effect updated.');
+    panel.querySelector('#vf-photo-upload').onchange = async event => {
+      const input = event.currentTarget, photo = input.files?.[0];
+      if (!photo) return;
+      input.disabled = true;
+      notice('Turning your image into a personal V.F skin…');
+      try {
+        const converted = await convertPhoto(photo);
+        change(converted, 'Photo skin applied across V.F. Your image stays on this device.');
+      } catch (error) {
+        notice('Skin not applied: ' + error.message);
+      } finally {
+        input.disabled = false; input.value = '';
+      }
+    };
+    panel.querySelector('#vf-remove-photo').onclick = () =>
+      change({ image: null }, 'Photo removed. Your font choice was kept.');
+    panel.querySelector('#vf-reset-appearance').onclick = () =>
+      change(defaults(), 'Restored the original V.F appearance.');
+    apply();
+  }
+
+  apply();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', buildPanel, { once: true });
+  } else { buildPanel(); }
+  window.addEventListener('storage', event => {
+    if (event.key === STORAGE_KEY) { state = read(); apply(); }
+  });
+})();
