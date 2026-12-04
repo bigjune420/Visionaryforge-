@@ -1,6 +1,6 @@
-/* V.F: a single 4-second, muted preview at a time.
-   A preview never starts until its card has remained prominently visible.
-   Once played, it does not automatically restart after scrolling away. */
+/* V.F: one muted preview at a time.
+   First preview starts after 4 seconds of visibility.
+   Scrolling away pauses it; returning resumes at the same position immediately. */
 (() => {
   const DELAY_MS = 4000;
   const MIN_VISIBLE = 0.65;
@@ -31,8 +31,20 @@
     ++generation; // Invalidate any previous in-flight signed URL request.
     stop(focused);
     focused = next;
-    if (next && !next.attempted && !document.hidden) {
-      const requestId = generation;
+    if (!next || document.hidden) return;
+    const requestId = generation;
+    if (next.attempted && next.media.src) {
+      // Resume the same muted preview at its saved position without another delay.
+      next.media.muted = true;
+      next.media.play().then(() => {
+        if (requestId !== generation || focused !== next || document.hidden ||
+            next.ratio < MIN_VISIBLE || !next.stage.isConnected) stop(next);
+      }).catch(() => {
+        if (requestId === generation && focused === next) {
+          next.hint.textContent = 'Tap Play to continue';
+        }
+      });
+    } else if (!next.attempted) {
       timer = setTimeout(() => begin(next, requestId), DELAY_MS);
     }
   }
