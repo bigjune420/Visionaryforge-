@@ -55,7 +55,7 @@ form button{margin-top:18px}
 <span class="pill">Original creators retain copyright</span><span class="pill">Artist-approved designs</span><span class="pill">Sales launch coming later</span>
 <p><a href="#sell" style="display:inline-block;background:#7149be;color:white;border-radius:10px;padding:12px 17px;margin-top:13px;text-decoration:none;font-weight:700">Submit your skin or banner</a></p>
 </section>
-<section aria-labelledby="browse-heading"><h2 id="browse-heading">Explore creator designs</h2><p class="muted">Preview skin and banner designs. Free designs can be applied for personal V.F use; paid checkout isn't available yet.</p>
+<section aria-labelledby="browse-heading"><h2 id="browse-heading">Explore creator designs</h2><p class="muted">Preview skin and banner designs. Only watermarked previews are displayed. Original artwork requires verified purchase; checkout is coming later.</p>
 <div id="type-filters" role="group" aria-label="Filter designs by type">
 <button type="button" data-type="all" aria-pressed="true">All designs</button>
 <button type="button" data-type="skin" aria-pressed="false">Skins</button>
@@ -71,8 +71,8 @@ form button{margin-top:18px}
 <label for="design-kind">Design type</label><select id="design-kind"><option value="skin">Full-page skin</option><option value="banner">Wide banner</option></select>
 <label for="design-title">Design title</label><input id="design-title" maxlength="90" minlength="3" required placeholder="Give your creation a name">
 <label for="design-description">Description</label><textarea id="design-description" maxlength="600" rows="3" placeholder="Colors, mood and inspiration"></textarea>
-<label for="design-price">Planned selling price (USD)</label><input id="design-price" type="number" min="0" max="10000" step="0.01" value="0.00" required>
-<p class="fineprint">Free designs may be used when approved. A paid price reserves your intended offer; purchases and payouts remain disabled until secure checkout launches.</p>
+<label for="design-price">Planned selling price (USD)</label><input id="design-price" type="number" min="0.01" max="10000" step="0.01" placeholder="Set your selling price" required>
+<p class="fineprint">Set a selling price. Original artwork stays locked until verified payment. Checkout and payouts remain disabled until launch.</p>
 <label for="design-image">Original artwork (JPG, PNG, WebP, up to 16 MB)</label>
 <input id="design-image" type="file" accept="image/jpeg,image/png,image/webp">
 <button id="use-local-skin" type="button">Use my current custom skin image</button>
@@ -87,7 +87,7 @@ form button{margin-top:18px}
 <canvas id="banner-design-preview" width="900" height="300" hidden aria-label="Your custom V.F banner preview"></canvas>
 </fieldset>
 <p id="chosen-source" class="fineprint">For banners, a wide landscape image works best. We create a small watermarked marketplace preview.</p>
-<div class="checkbox-line"><input type="checkbox" id="ownership" required><label for="ownership">I created this artwork or have the rights needed to license it. I retain ownership and authorize V.F to display its preview. Free use grants viewers a non-exclusive personal-use license—not copyright or resale rights.</label></div>
+<div class="checkbox-line"><input type="checkbox" id="ownership" required><label for="ownership">I created this artwork or have the rights needed to license it. I retain ownership and authorize V.F to display its preview. Only verified purchasers receive a personal-use license. Viewing a preview grants no license or redistribution rights.</label></div>
 <button type="submit" id="design-submit">Submit design for review</button>
 <p id="seller-status" class="notice" aria-live="polite"></p></form>
 </section>
@@ -105,7 +105,7 @@ const s=createClient(url,key);
 const $=id=>document.getElementById(id);
 const ORIGINALS='vf-marketplace-originals',PREVIEWS='vf-marketplace-previews';
 let user=null,loaded=[],filter='all',skinFromLocal=false,generatedBannerFile=null;
-const formatPrice=c=>c===0?'FREE':'$'+(c/100).toFixed(2);
+const formatPrice=c=>'$'+(c/100).toFixed(2);
 const tell=(where,message)=>$(where).textContent=message;
 const escapeString=String;
 const entry=(tag,value)=>{const el=document.createElement(tag);if(value!==undefined)el.textContent=value;return el};
@@ -118,7 +118,7 @@ function renderCatalog(){
     const card=entry('article');card.className='vf-market-card';
     const img=entry('img');img.alt='Preview: '+item.title;img.loading='lazy';
     img.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270"><rect width="100%" height="100%" fill="#2a2446"/><text x="50%" y="50%" text-anchor="middle" fill="#dfcfff" font-size="36">V.F</text></svg>');
-    s.storage.from(PREVIEWS).createSignedUrl(item.preview_path,300).then(({data,error})=>{
+    s.storage.from(PREVIEWS).createSignedUrl(item.preview_path,120).then(({data,error})=>{
       if(!error&&data?.signedUrl&&card.isConnected)img.src=data.signedUrl;
     }).catch(()=>{});
     const info=entry('div');info.className='vf-market-info';
@@ -127,30 +127,17 @@ function renderCatalog(){
     const creator=entry('p','Creator: '+(item.creatorName||'V.F designer'));
     const price=entry('p',formatPrice(item.price_cents));price.className='price';
     info.append(title,kind,description,creator,price);
-    const button=entry('button',item.price_cents===0?'Use '+(item.kind==='skin'?'Skin':'Banner'):'Paid checkout coming soon');
-    button.type='button';button.disabled=item.price_cents>0;
-    button.onclick=async()=>{
-      button.disabled=true;tell('market-status','Preparing your licensed design…');
-      try{
-        const {data,error}=await s.storage.from(ORIGINALS).createSignedUrl(item.asset_path,120);
-        if(error)throw error;
-        const response=await fetch(data.signedUrl);
-        if(!response.ok)throw Error('Original artwork is unavailable.');
-        const blob=await response.blob();
-        if(blob.size>4*1024*1024)throw Error('Artwork is too large.');
-        if(typeof window.VFApplyMarketplaceAsset!=='function')throw Error('Refresh to load the V.F personalization studio.');
-        await window.VFApplyMarketplaceAsset(item.kind,blob);
-        tell('market-status',item.title+' applied to your V.F appearance. The creator retains copyright.');
-      }catch(e){tell('market-status','Could not apply design: '+e.message);}
-      finally{button.disabled=false;}
-    };
+    // No original photos are ever fetched or downloaded by the public catalog.
+    // An authorized payment webhook must issue a verified purchase entitlement.
+    const button=entry('button','Purchase required · Checkout coming soon');
+    button.type='button';button.disabled=true;
     card.append(img,info,button);$('market-grid').append(card);
   }
 }
 async function loadCatalog(){
   try{
-    const {data,error}=await s.from('marketplace_artworks')
-      .select('id,owner_id,kind,title,description,price_cents,asset_path,preview_path,status')
+    const {data,error}=await s.from('marketplace_catalog')
+      .select('id,owner_id,kind,title,description,price_cents,preview_path,status')
       .eq('status','approved').order('requested_at',{ascending:false}).limit(80);
     if(error)throw error;
     const ids=[...new Set(data.map(x=>x.owner_id))];
@@ -289,8 +276,9 @@ $('sell-form').onsubmit=async event=>{
   try{
     if(!$('ownership').checked)throw Error('Please confirm that you own or can license this artwork.');
     const amount=Number($('design-price').value);
-    if(!Number.isFinite(amount)||amount<0||amount>10000)throw Error('Enter a price from $0 to $10,000.');
+    if(!Number.isFinite(amount)||amount<=0||amount>10000)throw Error('Enter a paid price from $0.01 to $10,000.');
     const priceCents=Math.round(amount*100),kind=$('design-kind').value;
+    if(priceCents<1)throw Error('A paid price is required before submitting artwork.');
     let file=generatedBannerFile||$('design-image').files[0];
     if(skinFromLocal){
       const saved=JSON.parse(localStorage.getItem('vf-appearance-v1')||'{}');
