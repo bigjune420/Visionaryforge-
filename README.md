@@ -47,3 +47,16 @@ Do **not** paste secret/service-role keys into `config.js`. The publishable key 
 This project still needs production video storage/transcoding and playback, deployment and domain verification, moderation and copyright processes, abuse prevention, account recovery, privacy/terms policies, accessibility and performance checks, and real-device integration tests.
 
 The existing local prototype and database are intentionally being preserved until the replacement is verified.
+
+## Staging deployment and checks
+
+The staging branch is `chatgpt/connect-supabase-2026-12-04`. Do not merge it into `main` until its authentication flow has passed live browser checks.
+
+- This repository includes `netlify.toml`, which configures a no-build static site with basic security headers. Connect a deployment provider to the GitHub repository and deploy this **staging branch**, not the `main` branch.
+- No `npm install` or build command is required for the static web application.
+- In Supabase Dashboard → Authentication → URL Configuration, set the Site URL to the deployed host, and add its `/account.html` URL under allowed redirect URLs. The site's login and password-recovery links return to `account.html`.
+- Visit the deployed `/account.html` using an Android browser and verify registration, email confirmation, login, sign-out, password recovery, channel saving, draft creation/deletion, and a second user's inability to access the first user's drafts.
+- Run `node tests/smoke.mjs` on the repository for dependency-free static assertions. The GitHub Actions workflow `.github/workflows/static-checks.yml` is intended to run the same test on branch commits and pull requests; a workflow run must still be verified.
+- **Limitations:** Passing static checks does **not** establish working email delivery, correct Supabase redirect configuration, or RLS isolation between real user accounts.
+
+Do not enable open public video publishing until moderation, abuse prevention, reliable video ingestion and storage limits are implemented.
