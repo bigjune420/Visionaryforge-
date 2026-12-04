@@ -168,8 +168,8 @@ create policy "Buyer may inspect only their own verified purchase rights"
 
 create view public.marketplace_catalog with (security_invoker=true) as
 select id,owner_id,kind,title,description,price_cents,preview_path,requested_at,
-  'approved'::text as status,
-  case when price_cents=0 then asset_path else null end as free_asset_path
+  case when price_cents=0 then asset_path else null end as free_asset_path,
+  'approved'::text as status
 from public.marketplace_artworks where status='approved';
 revoke all on public.marketplace_catalog from public,anon,authenticated;
 grant select on public.marketplace_catalog to anon,authenticated;
