@@ -139,4 +139,91 @@ fakeDocument.hidden=true;
 documentListeners.get('visibilitychange')();
 assert.equal(videoB.paused,true,'Switching apps pauses playback');
 
+
+// Ten-second muted preview tests (mocked scroll observer; no real network call).
+const autoPreview=file('auto-preview.js');
+new Function(autoPreview);
+assert.match(autoPreview,/const DELAY_MS = 10000/);
+assert.match(autoPreview,/const MIN_VISIBLE = 0\.65/);
+assert.match(autoPreview,/entry\.media\.muted = true/);
+assert.match(autoPreview,/entry\.media\.playsInline = true/);
+assert.ok(home.includes('<script src="auto-preview.js"></script>'),'Preview controller is loaded on Discover');
+assert.ok(home.includes('window.VFAutoPreview?.watch(stage,preview,hint'),'Local cards support preview');
+assert.ok(home.includes('window.VFAutoPreview?.watch(stage,inlineVideo,hint'),'Approved videos support preview');
+assert.ok(home.includes('window.VFAutoPreview?.clear(grid)'),'Feed refresh cleans up old previews');
+assert.ok(home.includes('window.VFAutoPreview?.cancel()'),'Manual play cancels muted previews');
+assert.ok(home.includes("createSignedUrl(video.storage_path,600)"),'Approved preview uses private signed URLs');
+assert.ok(home.includes("Auto-preview after 10s · muted"),'Preview delay and mute behavior are shown to viewers');
+
+const previewDocumentListeners=new Map(),previewWindowListeners=new Map(),previewTimers=new Map();
+let previewObserver,previewTimerId=0;
+class FakeIntersectionObserver{
+  constructor(callback){this.callback=callback;previewObserver=this;}
+  observe(){} unobserve(){}
+  show(target,ratio){this.callback([{target,intersectionRatio:ratio}]);}
+}
+const fakeVideo=(isPreview=true)=>({
+  paused:true,muted:false,defaultMuted:false,playsInline:false,hidden:true,played:0,pauses:0,
+  classList:{contains:k=>isPreview&&k==='inline-preview'},
+  play(){this.paused=false;this.played++;return Promise.resolve();},
+  pause(){this.paused=true;this.pauses++;},
+  load(){},setAttribute(){},removeAttribute(){}
+});
+const makeStage=()=>{
+ const values=new Set();
+ return {isConnected:true,classList:{add:k=>values.add(k),remove:k=>values.delete(k),contains:k=>values.has(k)}};
+};
+const previewVideo1=fakeVideo(),previewVideo2=fakeVideo(),fullVideo=fakeVideo(false);
+const previewDocument={
+  hidden:false,
+  addEventListener:(event,handler)=>previewDocumentListeners.set(event,handler),
+  querySelectorAll:()=>[previewVideo1,previewVideo2,fullVideo]
+};
+const previewWindow={
+  addEventListener:(event,handler)=>previewWindowListeners.set(event,handler)
+};
+const previewContext={
+  document:previewDocument,window:previewWindow,IntersectionObserver:FakeIntersectionObserver,
+  setTimeout:(callback,delay)=>{const id=++previewTimerId;previewTimers.set(id,{callback,delay});return id;},
+  clearTimeout:id=>previewTimers.delete(id),
+  URL:{revokeObjectURL:()=>{}}
+};
+runInNewContext(autoPreview,previewContext);
+const controller=previewWindow.VFAutoPreview;
+const stage1=makeStage(),stage2=makeStage();
+const hint1={textContent:'Preview in 10s'},hint2={textContent:'Preview in 10s'};
+controller.watch(stage1,previewVideo1,hint1,async()=>'https://example.test/v1.mp4');
+previewObserver.show(stage1,1);
+assert.equal(previewTimers.size,1,'First visible video schedules preview');
+assert.equal(Array.from(previewTimers.values())[0].delay,10000,'Preview waits 10 seconds');
+assert.equal(previewVideo1.played,0,'No autoplay before 10 seconds');
+let [nextPreviewId,nextPreviewTimer]=previewTimers.entries().next().value;
+previewTimers.delete(nextPreviewId);nextPreviewTimer.callback();
+await new Promise(setImmediate);
+assert.equal(previewVideo1.played,1,'First video auto previews after timer');
+assert.equal(previewVideo1.muted,true,'Auto preview is muted');
+assert.equal(previewVideo1.playsInline,true,'Auto preview plays inline on Android');
+assert.ok(stage1.classList.contains('previewing'),'Preview layout activated');
+previewObserver.show(stage1,0.2);
+assert.equal(previewVideo1.paused,true,'Preview pauses when scrolled out of view');
+previewObserver.show(stage1,1);
+assert.equal(previewTimers.size,0,'Scrolling back does not automatically restart watched preview');
+
+controller.watch(stage2,previewVideo2,hint2,async()=>'https://example.test/v2.mp4');
+previewObserver.show(stage1,0);
+previewObserver.show(stage2,1);
+assert.equal(previewTimers.size,1,'Second card can schedule its own preview');
+previewDocument.hidden=true;previewDocumentListeners.get('visibilitychange')();
+assert.equal(previewTimers.size,0,'Going to background cancels pending autoplay');
+previewDocument.hidden=false;previewDocumentListeners.get('visibilitychange')();
+assert.equal(previewTimers.size,1,'Returning to visible card requires another full delay');
+fullVideo.paused=false;
+previewDocumentListeners.get('play')({target:fullVideo});
+assert.equal(previewTimers.size,0,'User-initiated full playback cancels pending autoplay');
+previewObserver.show(stage2,1);
+assert.equal(previewTimers.size,0,'Full playback is never interrupted by autoplay');
+fullVideo.paused=true;
+controller.clear({contains:stage=>stage===stage1||stage===stage2});
+assert.equal(previewTimers.size,0,'Removing feed cards cleans up preview timers');
+
 console.log('Static smoke checks passed. Live auth, email and isolation still require a staging test.');
