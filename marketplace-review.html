@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Review marketplace designs | V.F</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b101b;color:#f7f3ff;font:16px system-ui}
+header{padding:17px;display:flex;align-items:center;gap:16px;background:#171523;border-bottom:1px solid #6c5b91}
+a{color:#d7c1ff}.logo{font:bold italic 35px Georgia,serif;text-decoration:none}
+main{max-width:1040px;margin:0 auto;padding:20px 17px 60px}
+h1{font-size:clamp(32px,6vw,47px)}p{line-height:1.5}
+#market-review-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px}
+.card{background:#211e34;border:1px solid #786394;border-radius:14px;padding:18px}
+.card img{width:100%;aspect-ratio:16/10;object-fit:contain;background:#10121a;border-radius:9px}
+.card h3{margin:14px 0 5px}
+button{border:1px solid #9282b9;border-radius:9px;padding:11px 14px;margin:6px 7px 6px 0;background:#6b4d9d;color:white;font:inherit;cursor:pointer}
+button:disabled{opacity:.5}button.approve{background:#186f59}button.reject{background:#87404a}
+.notice{padding:13px;border-radius:9px;background:#2d2542;border:1px solid #685586}
+</style><link rel="stylesheet" href="appearance.css"><script defer src="appearance.js"></script></head>
+<body><header><a class="logo" href="index.html">V.F</a><a href="marketplace.html">Marketplace</a><a href="review.html">Video Review</a><a href="account.html">Creator Studio</a></header>
+<main><p>VISIONARYFORGE · TRUST &amp; SAFETY</p><h1>Review skins &amp; banners</h1>
+<p class="notice">Only review designs the creator owns or has rights to license. Check for misleading claims, copied artwork, inappropriate content and prohibited material. Approval publishes a watermarked preview; paid purchases remain disabled.</p>
+<p id="review-status" aria-live="polite">Checking reviewer permission…</p>
+<section id="queue" hidden><h2>Awaiting approval</h2><div id="market-review-grid"></div></section></main>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
+import {url,key} from './config.js';
+const s=createClient(url,key),$=id=>document.getElementById(id);
+const make=(tag,txt)=>{const el=document.createElement(tag);if(txt!==undefined)el.textContent=txt;return el};
+const {data:{user}}=await s.auth.getUser();
+if(!user){$('review-status').textContent='Sign in through your Creator Studio to review marketplace artwork.';}
+else{
+ const {data:reviewer,error:checkError}=await s.from('platform_reviewers').select('user_id').eq('user_id',user.id).maybeSingle();
+ if(checkError||!reviewer){$('review-status').textContent='You are not authorized to review marketplace submissions.';}
+ else{
+  $('queue').hidden=false;
+  async function loadQueue(){
+    const grid=$('market-review-grid');grid.replaceChildren();$('review-status').textContent='Loading marketplace submissions…';
+    const {data:requests,error}=await s.from('marketplace_artworks')
+      .select('id,owner_id,kind,title,description,price_cents,preview_path,status,original_rights_confirmed,requested_at')
+      .eq('status','pending').order('requested_at',{ascending:true}).limit(60);
+    if(error){$('review-status').textContent='Review queue failed: '+error.message;return;}
+    if(!requests.length){$('review-status').textContent='All caught up—no skins or banners waiting for approval.';return;}
+    $('review-status').textContent=requests.length+' submission(s) awaiting review.';
+    for(const request of requests){
+      const card=make('article');card.className='card';
+      const image=make('img');image.alt='Watermarked preview of '+request.title;
+      const {data:signed,error:imgError}=await s.storage.from('vf-marketplace-previews').createSignedUrl(request.preview_path,300);
+      if(!imgError&&signed?.signedUrl)image.src=signed.signedUrl;
+      const title=make('h3',request.title);
+      const details=make('p',(request.kind==='skin'?'Skin':'Banner')+' · '+
+        (request.price_cents===0?'Free':'$'+(request.price_cents/100).toFixed(2)+' planned')+
+        ' · Rights declared: '+(request.original_rights_confirmed?'Yes':'No'));
+      const description=make('p',request.description||'No description provided.');
+      const approve=make('button','Approve');approve.className='approve';
+      const reject=make('button','Reject');reject.className='reject';
+      async function decide(next){
+        if(!confirm(next==='approved'?
+          'Approve this creator-owned design for marketplace discovery? No paid checkout is active.':
+          'Reject this design? It will remain private.'))return;
+        approve.disabled=true;reject.disabled=true;
+        try{
+          const {data:done,error:saveError}=await s.from('marketplace_artworks')
+            .update({status:next}).eq('id',request.id).eq('status','pending')
+            .select('id,status').maybeSingle();
+          if(saveError||!done)throw saveError||Error('This submission is no longer pending.');
+          await loadQueue();
+        }catch(error){$('review-status').textContent='Could not save decision: '+error.message;approve.disabled=false;reject.disabled=false;}
+      }
+      approve.onclick=()=>decide('approved');reject.onclick=()=>decide('rejected');
+      card.append(image,title,details,description,approve,reject);grid.append(card);
+    }
+  }
+  await loadQueue();
+ }
+}
+</script></body></html>
