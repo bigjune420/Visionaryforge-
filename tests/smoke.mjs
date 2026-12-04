@@ -324,6 +324,26 @@ assert.ok(appearanceStyles.includes("--vf-theme-bg"),'CSS consumes theme backgro
 assert.ok(appearanceStyles.includes(".vf-palette-grid"),'Swatches use mobile-responsive grid');
 assert.ok(appearanceStyles.includes("color-mix(in srgb,var(--vf-theme-accent)"),'Theme colors affect interface surfaces');
 assert.ok(appearanceStyles.includes("semantic red Reject / green Approve"),'Moderation states remain semantically colored');
+// Independently themeable interiors below thumbnails and video previews.
+assert.ok(home.includes("info.className='vf-card-info'"),'Home public and local video cards contain information panels');
+assert.equal((home.match(/className='vf-card-info'/g)||[]).length,2,'Both local and public feeds expose information panels');
+assert.ok(channel.includes("info.className='vf-card-info'"),'Creator channels expose an independent info panel');
+assert.ok(appearanceScript.includes('id="vf-card-bg"'), 'Information background has a color picker');
+assert.ok(appearanceScript.includes('id="vf-card-title"'), 'Video titles have an independent color picker');
+assert.ok(appearanceScript.includes('id="vf-card-meta"'), 'Creator and video details have an independent color picker');
+assert.ok(appearanceScript.includes("cardBgPicker.oninput"), 'Card background changes are previewed live');
+assert.ok(appearanceScript.includes("cardTitlePicker.oninput"), 'Title color changes are previewed live');
+assert.ok(appearanceScript.includes("cardMetaPicker.oninput"), 'Detail color changes are previewed live');
+assert.ok(appearanceScript.includes("cardBgPicker.onchange=saveCardColors"), 'Card colors persist after final selection');
+assert.ok(appearanceScript.includes("cardBg:null,cardTitle:null,cardMeta:null"),'Customers can reset interior to palette defaults');
+assert.ok(appearanceScript.includes("validColor(value.cardBg)"), 'Information colors are validated');
+assert.ok(appearanceScript.includes("prefersDarkLetters(panelBg)"),'Title and details contrast with the background automatically');
+assert.ok(appearanceStyles.includes(".vf-card-info"),'Theme colors extend inside video cards');
+assert.ok(appearanceStyles.includes("background:var(--vf-card-info-bg)!important"),'Information panel has its own fill');
+assert.ok(appearanceStyles.includes("color:var(--vf-card-title-color)!important"),'Video title text uses its own color');
+assert.ok(appearanceStyles.includes("color:var(--vf-card-detail-color)!important"),'Creator metadata uses its own color');
+assert.ok(appearanceStyles.includes(".vf-card-color-sample"),'Customers can preview title and metadata colors in Customize');
+
 const paletteKeys=['photo','violet','ocean','sapphire','emerald','ruby','sunset','gold','rose',
   'teal','crimson','copper','lavender','mint','amber','ice','cyber','monochrome','custom'];
 for(const name of paletteKeys) assert.ok(appearanceScript.includes(name+": {label:"),
@@ -378,12 +398,16 @@ const customDoc={
 runInNewContext(appearanceScript,{
   document:customDoc,window:{addEventListener:()=>{}},
   localStorage:{getItem:()=>JSON.stringify({palette:'custom',font:'original',
-    themeBg:'#112233',themeAccent:'#f0c040',themeGlow:'#20f0f0'}),setItem:()=>{}}
+    themeBg:'#112233',themeAccent:'#f0c040',themeGlow:'#20f0f0',
+    cardBg:'#fef2d5',cardTitle:'#1d2330',cardMeta:'#465266'}),setItem:()=>{}}
 });
 assert.equal(customThemeValues.get('--vf-theme-bg'),'#112233','Custom background restores across pages');
 assert.equal(customThemeValues.get('--vf-theme-accent'),'#f0c040','Custom primary restores across pages');
 assert.equal(customThemeValues.get('--vf-theme-glow'),'#20f0f0','Custom secondary restores across pages');
 assert.equal(customThemeValues.get('--vf-skin-accent'),'#f0c040','Photo skins honor a custom accent');
+assert.equal(customThemeValues.get('--vf-card-info-bg'),'#fef2d5','Saved video information background restores');
+assert.equal(customThemeValues.get('--vf-card-title-color'),'#1d2330','Saved video title color restores');
+assert.equal(customThemeValues.get('--vf-card-detail-color'),'#465266','Saved creator and detail text color restores');
 
 
 console.log('Static smoke checks passed. Live auth, email and isolation still require a staging test.');
