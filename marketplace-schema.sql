@@ -142,3 +142,81 @@ create policy "Market reviewers see submitted artwork"
  on public.marketplace_artworks for select to authenticated
  using(exists(select 1 from public.platform_reviewers r
               where r.user_id=(select auth.uid())));
+
+-- Hardened paid-image access: see live migration verify_purchase_before_paid_marketplace_original_access.
+-- Buyer's rights must originate from a verified server payment event, not from the browser.
+create table public.marketplace_purchase_entitlements (
+ id uuid primary key default gen_random_uuid(),
+ artwork_id uuid not null references public.marketplace_artworks(id) on delete restrict,
+ buyer_id uuid not null references auth.users(id) on delete cascade,
+ provider text not null check (provider in ('stripe')),
+ verified_payment_id text not null unique,
+ price_cents_at_purchase integer not null check (price_cents_at_purchase>0),
+ verified_at timestamptz not null,
+ revoked_at timestamptz,
+ created_at timestamptz not null default now()
+);
+create index marketplace_entitlement_lookup on public.marketplace_purchase_entitlements(buyer_id,artwork_id)
+ where revoked_at is null;
+alter table public.marketplace_purchase_entitlements enable row level security;
+revoke all on public.marketplace_purchase_entitlements from public,anon,authenticated;
+grant select on public.marketplace_purchase_entitlements to authenticated;
+create policy "Buyer may inspect only their own verified purchase rights"
+ on public.marketplace_purchase_entitlements for select to authenticated
+ using(buyer_id=(select auth.uid()));
+-- Intentionally NO INSERT/UPDATE/DELETE grants to browser roles.
+
+create view public.marketplace_catalog with (security_invoker=true) as
+select id,owner_id,kind,title,description,price_cents,preview_path,requested_at,
+  'approved'::text as status,
+  case when price_cents=0 then asset_path else null end as free_asset_path
+from public.marketplace_artworks where status='approved';
+revoke all on public.marketplace_catalog from public,anon,authenticated;
+grant select on public.marketplace_catalog to anon,authenticated;
+
+drop policy if exists "Free approved originals may be applied by visitors" on storage.objects;
+create policy "Free approved originals may be applied by visitors"
+ on storage.objects for select to anon,authenticated
+ using(bucket_id='vf-marketplace-originals'
+ and storage.allow_any_operation(array[
+   'object.sign','object.sign_many','object.get_authenticated',
+   'object.get_authenticated_info','object.head_authenticated_info',
+   'render.image_authenticated'])
+ and exists(select 1 from public.marketplace_artworks m
+   where m.asset_path=name and m.price_cents=0 and m.status='approved'));
+
+drop policy if exists "Design previews are public only after review" on storage.objects;
+create policy "Design previews are public only after review"
+ on storage.objects for select to anon,authenticated
+ using(bucket_id='vf-marketplace-previews'
+ and storage.allow_any_operation(array[
+   'object.sign','object.sign_many','object.get_authenticated',
+   'object.get_authenticated_info','object.head_authenticated_info',
+   'render.image_authenticated'])
+ and exists(select 1 from public.marketplace_artworks m
+   where m.preview_path=name and m.status='approved'));
+
+create policy "Verified paying buyer may access their licensed artwork"
+ on storage.objects for select to authenticated
+ using(bucket_id='vf-marketplace-originals'
+ and storage.allow_any_operation(array[
+   'object.sign','object.sign_many','object.get_authenticated',
+   'object.get_authenticated_info','object.head_authenticated_info',
+   'render.image_authenticated'])
+ and exists(select 1 from public.marketplace_artworks m
+ join public.marketplace_purchase_entitlements e on e.artwork_id=m.id
+ where m.asset_path=name and m.price_cents>0
+ and m.status in ('approved','retired')
+ and e.buyer_id=(select auth.uid())
+ and e.verified_at is not null and e.revoked_at is null));
+
+drop policy if exists "Creator cleans up unlisted original asset" on storage.objects;
+create policy "Creator cleans up unlisted original asset"
+ on storage.objects for delete to authenticated
+ using(bucket_id='vf-marketplace-originals'
+ and (storage.foldername(name))[1]=(select auth.uid())::text
+ and not exists(select 1 from public.marketplace_artworks m
+   where m.asset_path=name and m.status='approved')
+ and not exists(select 1 from public.marketplace_artworks m
+   join public.marketplace_purchase_entitlements e on e.artwork_id=m.id
+   where m.asset_path=name and e.verified_at is not null and e.revoked_at is null));
