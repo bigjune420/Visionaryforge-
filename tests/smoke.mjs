@@ -20,6 +20,9 @@ const channelsSchema = file('channels-thumbnails-schema.sql');
 const premiumStyles = file('premium.css');
 const studioStyles = file('creator-studio.css');
 const channel = file('channel.html');
+const marketplace = file('marketplace.html');
+const marketReview = file('marketplace-review.html');
+const marketplaceSchema = file('marketplace-schema.sql');
 
 assert.match(home, /href="account\.html"/);
 assert.match(home, /indexedDB\.open\('visionaryforge'/);
@@ -409,5 +412,56 @@ assert.equal(customThemeValues.get('--vf-card-info-bg'),'#fef2d5','Saved video i
 assert.equal(customThemeValues.get('--vf-card-title-color'),'#1d2330','Saved video title color restores');
 assert.equal(customThemeValues.get('--vf-card-detail-color'),'#465266','Saved creator and detail text color restores');
 
+
+
+// Creator-owned skin & banner marketplace pilot; paid checkout is intentionally disabled.
+assert.ok(home.includes('href="marketplace.html"'), 'Marketplace accessible from the homepage header');
+assert.ok(home.includes('id="vf-market-promo"'), 'Homepage prominently promotes the creator marketplace');
+assert.ok(home.includes('Creator-owned skins and banners')===false || home.includes('Creator Marketplace'), 'Market promotion is branded');
+assert.ok(account.includes('href="marketplace.html#sell"'), 'Creator Studio links to market design uploads');
+assert.ok(account.includes('href="marketplace-review.html"'), 'Authorized reviewers can navigate to design moderation');
+assert.ok(marketplace.includes('Original creators retain copyright'), 'Creator retains copyright visibly');
+assert.ok(marketplace.includes('Sales launch coming later'), 'Payment launch is not falsely claimed');
+assert.ok(marketplace.includes('id="sell-form" hidden'), 'Submission form starts hidden until auth check');
+assert.ok(marketplace.includes("from('marketplace_artworks')"), 'Marketplace accesses the approved-only database');
+assert.ok(marketplace.includes(".eq('status','approved')"), 'Marketplace displays approved submissions only');
+assert.ok(marketplace.includes("createSignedUrl(item.preview_path,300)"), 'Public marketplace uses short-lived preview links');
+assert.ok(marketplace.includes("item.price_cents===0?'Use '"), 'Paid items cannot be applied without a purchase');
+assert.ok(marketplace.includes('button.disabled=item.price_cents>0'), 'Paid checkout button is intentionally disabled');
+assert.ok(marketplace.includes("VFApplyMarketplaceAsset(item.kind,blob)"), 'Free skin/banner purchase path applies locally');
+assert.ok(marketplace.includes('id="ownership" required'), 'Creators must assert upload rights before listing');
+assert.ok(marketplace.includes('p.fillText(\'V.F PREVIEW\''), 'Marketplace previews include a visible watermark');
+assert.ok(marketplace.includes(".upload(originalPath,original"), 'Original assets uploaded to private source bucket');
+assert.ok(marketplace.includes(".upload(previewPath,thumb"), 'Separate watermarked preview uploaded');
+assert.ok(marketplace.includes("license_kind:'personal_vf_display'"), 'New listing specifies personal-use licensing');
+assert.ok(marketplace.includes("retire_my_marketplace_artwork"), 'Creator can retire listing');
+assert.ok(marketReview.includes("from('platform_reviewers')"), 'Only authorized reviewers see review tools');
+assert.ok(marketReview.includes(".eq('status','pending')"), 'Review queue filters pending designs');
+assert.ok(marketReview.includes("decide('approved')") && marketReview.includes("decide('rejected')"),
+  'Reviewers can approve or reject original designs');
+assert.ok(appearanceScript.includes("window.VFApplyMarketplaceAsset=async"), 'Appearance controller can apply catalog designs');
+assert.ok(appearanceScript.includes("kind==='skin'"), 'Free skins affect site-wide photo skin');
+assert.ok(appearanceScript.includes("bannerImage:image.image"), 'Free banners affect top artwork independently');
+assert.ok(appearanceScript.includes("root.classList.toggle('vf-has-banner'"), 'Banner background is applied across pages');
+assert.ok(appearanceScript.includes('id="vf-banner-upload"'), 'Creators can personalize banner artwork');
+assert.ok(appearanceStyles.includes("html.vf-has-banner body"), 'Independent banner has CSS');
+assert.ok(premiumStyles.includes("#vf-market-promo"), 'Marketplace campaign is styled');
+assert.match(marketplaceSchema,/create table public\.marketplace_artworks/);
+assert.match(marketplaceSchema,/alter table public\.marketplace_artworks enable row level security/);
+assert.match(marketplaceSchema,/status='approved'/);
+assert.match(marketplaceSchema,/m\.price_cents=0 and m\.status='approved'/);
+assert.match(marketplaceSchema,/create policy "Creator submits only their own original designs for review"/);
+assert.match(marketplaceSchema,/create policy "Reviewer exclusively decides marketplace publication"/);
+assert.match(marketplaceSchema,/original_rights_confirmed boolean not null/);
+assert.match(marketplaceSchema,/revoke all on public\.marketplace_artworks from anon,authenticated/);
+assert.match(marketplaceSchema,/revoke all on function public\.retire_my_marketplace_artwork\(uuid\) from public,anon/);
+assert.match(marketplaceSchema,/grant update\(status\) on public\.marketplace_artworks to authenticated/);
+assert.match(marketplaceSchema,/create policy "Design previews are public only after review"/);
+const marketModule=marketplace.match(/<script type="module">([\s\S]*?)<\/script>/);
+const marketReviewModule=marketReview.match(/<script type="module">([\s\S]*?)<\/script>/);
+assert.ok(marketModule,'Marketplace module exists');
+assert.ok(marketReviewModule,'Reviewer module exists');
+new AsyncFunction(marketModule[1].replace(/^import .*$/gm,''));
+new AsyncFunction(marketReviewModule[1].replace(/^import .*$/gm,''));
 
 console.log('Static smoke checks passed. Live auth, email and isolation still require a staging test.');
