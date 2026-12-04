@@ -305,6 +305,30 @@ assert.ok(appearanceScript.includes('id="vf-background-strength"'), 'Image visib
 assert.ok(appearanceScript.includes("strengthSlider.oninput"), 'Drag changes background opacity live');
 assert.ok(appearanceScript.includes("strengthSlider.onchange"), 'Slider saves settings after release, not every drag event');
 assert.ok(appearanceScript.includes('visibility: 85'), 'Photo defaults to a vivid 85% visibility');
+
+// Cross-site color customization: curated palette + custom colors + persistence.
+assert.ok(appearanceScript.includes("const PALETTES = Object.freeze"),'Curated color palette registry exists');
+assert.ok(appearanceScript.includes("id=\"vf-palette-grid\""),'Color gallery is present in Customize');
+assert.ok(appearanceScript.includes("id=\"vf-color-bg\""),'Customers can choose background color');
+assert.ok(appearanceScript.includes("id=\"vf-color-accent\""),'Customers can choose primary accent');
+assert.ok(appearanceScript.includes("id=\"vf-color-glow\""),'Customers can choose secondary accent');
+assert.ok(appearanceScript.includes("change({palette:'custom',themeBg:bgPicker.value"),'Custom color picks persist');
+assert.ok(appearanceScript.includes("btn.setAttribute('aria-label','Use '+preset.label+' color theme')"),'Preset buttons have labels');
+assert.ok(appearanceScript.includes("btn.setAttribute('aria-pressed'"),'Preset buttons report selection');
+assert.ok(appearanceScript.includes("Object.hasOwn(PALETTES,value.palette)"),'Palette keys are validated before use');
+assert.ok(appearanceScript.includes("validColor(value.themeAccent)"),'Custom accent hex input is validated');
+assert.ok(appearanceScript.includes("root.style.setProperty('--vf-theme-bg', colors.bg)"),'Background color is applied');
+assert.ok(appearanceScript.includes("root.style.setProperty('--vf-theme-accent', colors.accent)"),'Accent color is applied');
+assert.ok(appearanceStyles.includes("--vf-theme-accent"),'CSS consumes theme accent');
+assert.ok(appearanceStyles.includes("--vf-theme-bg"),'CSS consumes theme background');
+assert.ok(appearanceStyles.includes(".vf-palette-grid"),'Swatches use mobile-responsive grid');
+assert.ok(appearanceStyles.includes("color-mix(in srgb,var(--vf-theme-accent)"),'Theme colors affect interface surfaces');
+assert.ok(appearanceStyles.includes("semantic red Reject / green Approve"),'Moderation states remain semantically colored');
+const paletteKeys=['photo','violet','ocean','sapphire','emerald','ruby','sunset','gold','rose',
+  'teal','crimson','copper','lavender','mint','amber','ice','cyber','monochrome','custom'];
+for(const name of paletteKeys) assert.ok(appearanceScript.includes(name+": {label:"),
+  name+' color preset exists');
+
 assert.ok(appearanceScript.includes("visibility: Number.isFinite(value.visibility)"), 'Saved strength is validated');
 assert.ok(appearanceStyles.includes('html.vf-skin-neon'),'Neon skin exists');
 assert.ok(appearanceStyles.includes('html.vf-skin-comic'),'Comic Pop skin exists');
@@ -341,5 +365,25 @@ assert.ok(themeProperties.get('--vf-skin-image').startsWith('url("data:image/png
 assert.equal(themeProperties.get('--vf-skin-accent'),'#ab55cc','Saved accent color is restored');
 assert.equal(themeProperties.get('--vf-skin-overlay-strong'),'0.190','90% visibility uses a light backdrop overlay');
 assert.equal(themeProperties.get('--vf-skin-overlay-soft'),'0.120','90% visibility keeps the image visible');
+const customThemeValues=new Map();
+const customStyle={setProperty:(name,value)=>customThemeValues.set(name,value),
+  removeProperty:name=>customThemeValues.delete(name)};
+const customDoc={
+  readyState:'loading',documentElement:{style:customStyle,
+    classList:{toggle:()=>{},add:()=>{},remove:()=>{}}},
+  head:{append:()=>{}},
+  createElement:tag=>({tagName:tag,dataset:{}}),
+  addEventListener:()=>{}
+};
+runInNewContext(appearanceScript,{
+  document:customDoc,window:{addEventListener:()=>{}},
+  localStorage:{getItem:()=>JSON.stringify({palette:'custom',font:'original',
+    themeBg:'#112233',themeAccent:'#f0c040',themeGlow:'#20f0f0'}),setItem:()=>{}}
+});
+assert.equal(customThemeValues.get('--vf-theme-bg'),'#112233','Custom background restores across pages');
+assert.equal(customThemeValues.get('--vf-theme-accent'),'#f0c040','Custom primary restores across pages');
+assert.equal(customThemeValues.get('--vf-theme-glow'),'#20f0f0','Custom secondary restores across pages');
+assert.equal(customThemeValues.get('--vf-skin-accent'),'#f0c040','Photo skins honor a custom accent');
+
 
 console.log('Static smoke checks passed. Live auth, email and isolation still require a staging test.');
