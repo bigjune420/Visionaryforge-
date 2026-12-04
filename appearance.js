@@ -64,7 +64,8 @@
   });
   const defaults = () => ({ font: 'original', mode: 'cinematic', image: null,
     accent: '#d1a3ff', glow: '#67dbe2', visibility: 85,
-    palette:'photo',themeBg:'#0c0b19',themeAccent:'#d1a3ff',themeGlow:'#67dbe2' });
+    palette:'photo',themeBg:'#0c0b19',themeAccent:'#d1a3ff',themeGlow:'#67dbe2',
+    cardBg:null,cardTitle:null,cardMeta:null });
   const validImage = data => typeof data === 'string' &&
     /^data:image\/(?:webp|jpeg|png);base64,[a-zA-Z0-9+/=]+$/.test(data) &&
     data.length < 2500000;
@@ -84,7 +85,10 @@
       palette: Object.hasOwn(PALETTES,value.palette) ? value.palette : 'photo',
       themeBg: validColor(value.themeBg) ? value.themeBg : '#0c0b19',
       themeAccent: validColor(value.themeAccent) ? value.themeAccent : '#d1a3ff',
-      themeGlow: validColor(value.themeGlow) ? value.themeGlow : '#67dbe2'
+      themeGlow: validColor(value.themeGlow) ? value.themeGlow : '#67dbe2',
+      cardBg: validColor(value.cardBg) ? value.cardBg : null,
+      cardTitle: validColor(value.cardTitle) ? value.cardTitle : null,
+      cardMeta: validColor(value.cardMeta) ? value.cardMeta : null
     };
   }
   function read() {
@@ -95,6 +99,7 @@
   let fontSelect = null, modeSelect = null, status = null, hasPhoto = null;
   let strengthSlider = null, strengthLabel = null;
   let paletteButtons = null, bgPicker = null, accentPicker = null, glowPicker = null;
+  let cardBgPicker=null, cardTitlePicker=null, cardMetaPicker=null, cardSample=null;
   const loadedFonts = new Set();
 
   function loadFont(font) {
@@ -106,6 +111,17 @@
     link.href = entry.url;
     link.dataset.vfFont = font;
     document.head.append(link);
+  }
+  function blendHex(first,second,weight) {
+    const a=first.slice(1).match(/../g).map(v=>parseInt(v,16));
+    const b=second.slice(1).match(/../g).map(v=>parseInt(v,16));
+    return '#'+a.map((v,i)=>Math.round(v*(1-weight)+b[i]*weight)
+      .toString(16).padStart(2,'0')).join('');
+  }
+  function prefersDarkLetters(bg) {
+    const rgb=bg.slice(1).match(/../g).map(v=>parseInt(v,16)/255);
+    const linear=rgb.map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4);
+    return linear[0]*0.2126+linear[1]*0.7152+linear[2]*0.0722>0.18;
   }
   function apply() {
     const root = document.documentElement;
@@ -121,6 +137,13 @@
     root.style.setProperty('--vf-theme-glow', colors.glow);
     root.style.setProperty('--vf-skin-accent', colors.accent);
     root.style.setProperty('--vf-skin-glow', colors.glow);
+    const panelBg=state.cardBg || blendHex(colors.bg,colors.accent,0.24);
+    const useDark= prefersDarkLetters(panelBg);
+    const titleColor=state.cardTitle || (useDark?'#101422':'#f9f8ff');
+    const detailColor=state.cardMeta || (useDark?'#28364b':'#dbe1f3');
+    root.style.setProperty('--vf-card-info-bg',panelBg);
+    root.style.setProperty('--vf-card-title-color',titleColor);
+    root.style.setProperty('--vf-card-detail-color',detailColor);
     // Lower image visibility increases the protective dark overlay.
     // At the new 85% default, the uploaded photo remains easy to recognize.
     const hidden = 100 - state.visibility;
@@ -150,6 +173,14 @@
     if(bgPicker) bgPicker.value = colors.bg;
     if(accentPicker) accentPicker.value = colors.accent;
     if(glowPicker) glowPicker.value = colors.glow;
+    if(cardBgPicker) cardBgPicker.value = panelBg;
+    if(cardTitlePicker) cardTitlePicker.value = titleColor;
+    if(cardMetaPicker) cardMetaPicker.value = detailColor;
+    if(cardSample){
+      cardSample.style.backgroundColor=panelBg;
+      cardSample.querySelector('strong').style.color=titleColor;
+      cardSample.querySelector('small').style.color=detailColor;
+    }
   }
   function persist() {
     try {
@@ -278,6 +309,19 @@
           <label for="vf-color-glow">Secondary accent<input id="vf-color-glow" type="color" value="#67dbe2"></label>
         </div>
       </fieldset>
+      <fieldset class="vf-card-colors">
+        <legend>Video title &amp; information panel</legend>
+        <p class="vf-hint">Customize the inside of each video card separately from its border.</p>
+        <div class="vf-card-color-grid">
+          <label for="vf-card-bg">Information background<input id="vf-card-bg" type="color" value="#23243d"></label>
+          <label for="vf-card-title">Video title text<input id="vf-card-title" type="color" value="#f9f8ff"></label>
+          <label for="vf-card-meta">Creator &amp; details text<input id="vf-card-meta" type="color" value="#dbe1f3"></label>
+        </div>
+        <div class="vf-card-color-sample" id="vf-card-color-sample">
+          <strong>Sample video title</strong><small>Creator name · Music · 3 min</small>
+        </div>
+        <button type="button" id="vf-match-card-colors">Match my color theme</button>
+      </fieldset>
       <label for="vf-font-picker">App-wide font</label>
       <select id="vf-font-picker"></select>
       <div class="vf-sample"><strong>Beyond the ordinary.</strong><div>Make every moment yours ✦</div></div>
@@ -305,6 +349,10 @@
     bgPicker = panel.querySelector('#vf-color-bg');
     accentPicker = panel.querySelector('#vf-color-accent');
     glowPicker = panel.querySelector('#vf-color-glow');
+    cardBgPicker=panel.querySelector('#vf-card-bg');
+    cardTitlePicker=panel.querySelector('#vf-card-title');
+    cardMetaPicker=panel.querySelector('#vf-card-meta');
+    cardSample=panel.querySelector('#vf-card-color-sample');
     for(const [key,preset] of Object.entries(PALETTES)){
       const btn=document.createElement('button');
       btn.type='button';btn.className='vf-palette-option';
@@ -352,6 +400,15 @@
     bgPicker.onchange=customColorChanged;
     accentPicker.onchange=customColorChanged;
     glowPicker.onchange=customColorChanged;
+    cardBgPicker.oninput=()=>change({cardBg:cardBgPicker.value},
+      'Video information background updated.');
+    cardTitlePicker.oninput=()=>change({cardTitle:cardTitlePicker.value},
+      'Video title color updated.');
+    cardMetaPicker.oninput=()=>change({cardMeta:cardMetaPicker.value},
+      'Creator and details color updated.');
+    panel.querySelector('#vf-match-card-colors').onclick=()=>
+      change({cardBg:null,cardTitle:null,cardMeta:null},
+        'Video information colors now match the selected theme.');
     fontSelect.onchange = () => change({ font: fontSelect.value }, 'Font applied across V.F.');
     modeSelect.onchange = () => change({ mode: modeSelect.value }, 'Skin effect updated.');
     // Update smoothly while dragging, but write the (possibly large) image to
