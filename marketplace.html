@@ -39,6 +39,12 @@ form button{margin-top:18px}
 .notice{font-size:14px;color:#e8d8fc;padding:9px 0;min-height:21px}
 .status{display:inline-block;padding:3px 8px;border:1px solid #9c8fb3;border-radius:30px;font-size:12px;color:#fff}
 .fineprint{font-size:13px;color:#c5bed2}
+.banner-maker{border:1px solid #77658e;border-radius:13px;padding:14px;margin:18px 0}
+.banner-maker legend{font-weight:800;padding:0 7px}
+.banner-maker-colors{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.banner-maker input[type=color]{height:44px;padding:4px;cursor:pointer}
+.banner-maker canvas{display:block;width:100%;height:auto;aspect-ratio:3/1;margin:14px 0;border-radius:9px;border:1px solid #a5a0bf}
+.banner-maker canvas[hidden]{display:none}
 @media(max-width:760px){.market-layout{grid-template-columns:1fr}header .logo{font-size:29px}}
 </style><link rel="stylesheet" href="appearance.css"><script defer src="appearance.js"></script></head>
 <body><header><a class="logo" href="index.html">V.F</a><a href="index.html#community">Watch</a><a href="account.html">Creator Studio</a><a href="#sell">Submit a design</a></header>
@@ -70,6 +76,16 @@ form button{margin-top:18px}
 <label for="design-image">Original artwork (JPG, PNG, WebP, up to 16 MB)</label>
 <input id="design-image" type="file" accept="image/jpeg,image/png,image/webp">
 <button id="use-local-skin" type="button">Use my current custom skin image</button>
+<fieldset class="banner-maker"><legend>Quick Banner Maker</legend>
+<p class="fineprint">Build an original text-and-color banner right here on your phone.</p>
+<label for="banner-maker-text">Banner headline</label><input id="banner-maker-text" maxlength="38" placeholder="YOUR CHANNEL NAME">
+<div class="banner-maker-colors">
+<label for="banner-color-1">Color one<input id="banner-color-1" type="color" value="#6038a1"></label>
+<label for="banner-color-2">Color two<input id="banner-color-2" type="color" value="#087d9b"></label>
+</div>
+<button type="button" id="make-banner">Create my banner</button>
+<canvas id="banner-design-preview" width="900" height="300" hidden aria-label="Your custom V.F banner preview"></canvas>
+</fieldset>
 <p id="chosen-source" class="fineprint">For banners, a wide landscape image works best. We create a small watermarked marketplace preview.</p>
 <div class="checkbox-line"><input type="checkbox" id="ownership" required><label for="ownership">I created this artwork or have the rights needed to license it. I retain ownership and authorize V.F to display its preview. Free use grants viewers a non-exclusive personal-use license—not copyright or resale rights.</label></div>
 <button type="submit" id="design-submit">Submit design for review</button>
@@ -88,7 +104,7 @@ import {url,key} from './config.js';
 const s=createClient(url,key);
 const $=id=>document.getElementById(id);
 const ORIGINALS='vf-marketplace-originals',PREVIEWS='vf-marketplace-previews';
-let user=null,loaded=[],filter='all',skinFromLocal=false;
+let user=null,loaded=[],filter='all',skinFromLocal=false,generatedBannerFile=null;
 const formatPrice=c=>c===0?'FREE':'$'+(c/100).toFixed(2);
 const tell=(where,message)=>$(where).textContent=message;
 const escapeString=String;
@@ -225,16 +241,47 @@ async function loadMyDesigns(){
     $('my-designs').append(li);
   }
 }
+$('make-banner').onclick=async()=>{
+  const headline=$('banner-maker-text').value.trim();
+  if(!headline){tell('seller-status','Enter a short banner headline first.');return;}
+  const canvas=$('banner-design-preview'),ctx=canvas.getContext('2d');
+  if(!ctx){tell('seller-status','Banner graphics are unavailable on this device.');return;}
+  const w=canvas.width,h=canvas.height;
+  const gradient=ctx.createLinearGradient(0,0,w,h);
+  gradient.addColorStop(0,$('banner-color-1').value);
+  gradient.addColorStop(1,$('banner-color-2').value);
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+  for(let i=0;i<9;i++){
+    ctx.beginPath();
+    ctx.arc((i*137+64)%w,(i*71+27)%h,30+i*18,0,Math.PI*2);
+    ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=3;ctx.stroke();
+  }
+  ctx.fillStyle='rgba(5,8,22,.55)';ctx.fillRect(0,h*.30,w,h*.40);
+  const fontSize=Math.min(84,Math.max(27,Math.floor(w/Math.max(headline.length*.73,8))));
+  ctx.font='800 '+fontSize+'px system-ui';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffffff';
+  ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=13;
+  ctx.fillText(headline,w/2,h/2,w*.88);
+  ctx.shadowBlur=0;
+  const blob=await canvasBlob(canvas,'image/png');
+  if(!blob){tell('seller-status','Could not create the banner.');return;}
+  generatedBannerFile=new File([blob],'vf-original-banner.png',{type:'image/png'});
+  $('design-kind').value='banner';$('design-image').value='';skinFromLocal=false;
+  if(!$('design-title').value.trim())$('design-title').value=headline;
+  canvas.hidden=false;
+  tell('chosen-source','Your original banner is ready. Review it, confirm your rights, and submit it for approval.');
+  tell('seller-status','Banner ready to submit. It has not been uploaded or made public.');
+};
 $('use-local-skin').onclick=()=>{
   try{
     const saved=JSON.parse(localStorage.getItem('vf-appearance-v1')||'{}');
     if(typeof saved.image!=='string'||!saved.image.startsWith('data:image/'))
       throw Error('Choose a custom photo skin in ✦ Customize first.');
-    skinFromLocal=true;$('design-kind').value='skin';$('design-image').value='';
+    skinFromLocal=true;generatedBannerFile=null;$('banner-design-preview').hidden=true;$('design-kind').value='skin';$('design-image').value='';
     tell('chosen-source','Using your current personal skin artwork. It will be uploaded only when you submit the listing.');
   }catch(e){tell('seller-status',e.message);}
 };
-$('design-image').onchange=()=>{skinFromLocal=false;tell('chosen-source','Selected artwork will be uploaded privately for review when you submit.');};
+$('design-image').onchange=()=>{skinFromLocal=false;generatedBannerFile=null;$('banner-design-preview').hidden=true;tell('chosen-source','Selected artwork will be uploaded privately for review when you submit.');};
 $('sell-form').onsubmit=async event=>{
   event.preventDefault();if(!user)return;
   const button=$('design-submit');button.disabled=true;
@@ -244,7 +291,7 @@ $('sell-form').onsubmit=async event=>{
     const amount=Number($('design-price').value);
     if(!Number.isFinite(amount)||amount<0||amount>10000)throw Error('Enter a price from $0 to $10,000.');
     const priceCents=Math.round(amount*100),kind=$('design-kind').value;
-    let file=$('design-image').files[0];
+    let file=generatedBannerFile||$('design-image').files[0];
     if(skinFromLocal){
       const saved=JSON.parse(localStorage.getItem('vf-appearance-v1')||'{}');
       if(!saved.image||!saved.image.startsWith('data:image/'))throw Error('No personal photo skin found.');
@@ -270,7 +317,7 @@ $('sell-form').onsubmit=async event=>{
     });
     if(listingError)throw listingError;
     inserted=true;tell('seller-status','Submitted for review! You retain copyright. No sales or charges have occurred.');
-    $('sell-form').reset();skinFromLocal=false;
+    $('sell-form').reset();skinFromLocal=false;generatedBannerFile=null;$('banner-design-preview').hidden=true;
     await loadMyDesigns();
   }catch(e){tell('seller-status','Design not submitted: '+e.message);}
   finally{
