@@ -297,6 +297,15 @@ assert.ok(appearanceScript.includes('fontSelect.onchange'), 'Font choices apply 
 assert.ok(appearanceScript.includes('modeSelect.onchange'), 'Photo effects apply interactively');
 assert.ok(appearanceScript.includes("panel.setAttribute('role', 'dialog')"),'Settings have an accessible dialog');
 assert.ok(appearanceStyles.includes('html.vf-has-skin body'),'Custom artwork covers site background');
+assert.ok(appearanceStyles.includes("var(--vf-skin-overlay-strong,.23)"), 'Photo uses adjustable lightweight gradient rather than 88% dark masking');
+assert.ok(appearanceStyles.includes("var(--vf-skin-overlay-soft,.15)"), 'Photo visibility controls the second gradient');
+assert.ok(appearanceStyles.includes("var(--vf-skin-image)!important"), 'Hero and page background include the actual chosen image');
+assert.ok(!appearanceStyles.includes('rgba(7,8,17,.88)'), 'Old over-dark photo overlay is gone');
+assert.ok(appearanceScript.includes('id="vf-background-strength"'), 'Image visibility slider is present');
+assert.ok(appearanceScript.includes("strengthSlider.oninput"), 'Drag changes background opacity live');
+assert.ok(appearanceScript.includes("strengthSlider.onchange"), 'Slider saves settings after release, not every drag event');
+assert.ok(appearanceScript.includes('visibility: 85'), 'Photo defaults to a vivid 85% visibility');
+assert.ok(appearanceScript.includes("visibility: Number.isFinite(value.visibility)"), 'Saved strength is validated');
 assert.ok(appearanceStyles.includes('html.vf-skin-neon'),'Neon skin exists');
 assert.ok(appearanceStyles.includes('html.vf-skin-comic'),'Comic Pop skin exists');
 assert.ok(appearanceStyles.includes('html.vf-skin-dreamy'),'Dreamy skin exists');
@@ -319,7 +328,7 @@ const themeDocument={
 };
 const themeSaved={
   font:'elegant',mode:'neon',image:'data:image/png;base64,YWJjZA==',
-  accent:'#ab55cc',glow:'#66bbaa'
+  accent:'#ab55cc',glow:'#66bbaa',visibility:90
 };
 const themeStorage={getItem:()=>JSON.stringify(themeSaved),setItem:()=>{}};
 runInNewContext(appearanceScript,{
@@ -330,5 +339,7 @@ assert.ok(themeClasses.has('vf-skin-neon'),'Saved skin effect is restored');
 assert.ok(themeProperties.get('--vf-user-font').includes('Playfair Display'),'Saved font is restored');
 assert.ok(themeProperties.get('--vf-skin-image').startsWith('url("data:image/png;base64,'),'Saved photo renders as CSS background');
 assert.equal(themeProperties.get('--vf-skin-accent'),'#ab55cc','Saved accent color is restored');
+assert.equal(themeProperties.get('--vf-skin-overlay-strong'),'0.190','90% visibility uses a light backdrop overlay');
+assert.equal(themeProperties.get('--vf-skin-overlay-soft'),'0.120','90% visibility keeps the image visible');
 
 console.log('Static smoke checks passed. Live auth, email and isolation still require a staging test.');
