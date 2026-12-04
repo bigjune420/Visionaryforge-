@@ -11,7 +11,7 @@
 .public-item h3{margin:12px 0 4px}.public-item p{margin:0 0 12px}
 #public-watch video{width:100%;max-height:65vh;border-radius:12px}
 #public-watch[hidden]{display:none}#public-status{min-height:25px}
-footer{padding:24px;text-align:center;color:#aaa}</style><header><a class="brand" href="index.html" aria-label="Visionaryforge home" title="Visionaryforge"><span class="brand-mark" aria-hidden="true">V.F</span></a><input id="search" placeholder="Search local videos" aria-label="Search local videos"><a href="account.html" style="color:#c6a5ff">Account</a><a href="earnings.html" class="studio-link">Creator Studio</a><button id="create" class="primary">＋ Create</button></header><nav id="nav"></nav><main><section class="hero"><small>VISIONARYFORGE ORIGINALS</small><h1>Beyond the ordinary.</h1><p>Your vision. Your content. Your world.</p><button id="explore" class="primary">Explore videos</button></section><section id="community"><h2>Discover community premieres</h2><p>Watch original videos approved for public release on Visionaryforge.</p><section id="public-watch" hidden></section><div id="public-grid" class="grid"></div><p id="public-status" role="status" aria-live="polite">Loading approved premieres…</p><button type="button" id="refresh-public">Refresh premieres</button></section><section id="watch" hidden></section><h2 id="heading">Your local video library</h2><div id="grid" class="grid"></div></main><footer>Visionaryforge · Community videos are reviewed before publication · Local library videos stay on this device</footer><dialog id="upload"><form id="form"><h2>Upload a video</h2><label>Title<input id="title" required maxlength="150"></label><label>Channel<input id="channel" required maxlength="80"></label><label>Category<select id="category"><option>Movies</option><option>Music</option><option>Shorts</option><option>Gaming</option><option>Education</option><option>Other</option></select></label><label>Video file<input id="file" type="file" accept="video/*" required></label><p class="muted">Stored locally in this browser, not published online.</p><button class="primary" type="submit">Save video</button> <button type="button" id="cancel">Cancel</button><p id="status" role="status"></p></form></dialog><script src="playback-guard.js"></script><script src="auto-preview.js"></script><script>
+footer{padding:24px;text-align:center;color:#aaa}</style><link rel="stylesheet" href="premium.css"><header><a class="brand" href="index.html" aria-label="Visionaryforge home" title="Visionaryforge"><span class="brand-mark" aria-hidden="true">V.F</span></a><input id="search" placeholder="Search videos and creators" aria-label="Search videos and creators" type="search"><a href="account.html" style="color:#c6a5ff">Account</a><a href="earnings.html" class="studio-link">Creator Studio</a><button id="create" class="primary">＋ Create</button></header><nav id="nav"></nav><main><section class="hero"><small>VISIONARYFORGE ORIGINALS</small><h1>Beyond the ordinary.</h1><p>Your vision. Your content. Your world.</p><button id="explore" class="primary">Explore videos</button></section><section id="community"><h2>Discover community premieres</h2><p>Curated films, music and stories from the Visionaryforge community.</p><div id="public-filters" role="group" aria-label="Filter public videos by category"></div><section id="public-watch" hidden></section><div id="public-grid" class="grid"></div><p id="public-status" role="status" aria-live="polite">Loading approved premieres…</p><button type="button" id="refresh-public">Refresh premieres</button></section><section id="watch" hidden></section><h2 id="heading">My local collection</h2><div id="grid" class="grid"></div></main><footer>Visionaryforge · Community videos are reviewed before publication · Local library videos stay on this device</footer><dialog id="upload"><form id="form"><h2>Upload a video</h2><label>Title<input id="title" required maxlength="150"></label><label>Channel<input id="channel" required maxlength="80"></label><label>Category<select id="category"><option>Movies</option><option>Music</option><option>Shorts</option><option>Gaming</option><option>Education</option><option>Other</option></select></label><label>Video file<input id="file" type="file" accept="video/*" required></label><p class="muted">Stored locally in this browser, not published online.</p><button class="primary" type="submit">Save video</button> <button type="button" id="cancel">Cancel</button><p id="status" role="status"></p></form></dialog><script src="playback-guard.js"></script><script src="auto-preview.js"></script><script>
 const $=id=>document.getElementById(id);let db,items=[],filter='All',activeUrl;const req=indexedDB.open('visionaryforge',1);req.onupgradeneeded=()=>req.result.createObjectStore('videos',{keyPath:'id'});req.onsuccess=()=>{db=req.result;load()};req.onerror=()=>{$('grid').textContent='Local storage unavailable in this browser.'};function load(){const r=db.transaction('videos').objectStore('videos').getAll();r.onsuccess=()=>{items=r.result;render()}}function save(v,cb){const t=db.transaction('videos','readwrite');t.objectStore('videos').put(v);t.oncomplete=()=>{load();cb?.()};t.onerror=()=>alert('Unable to save. Browser storage may be full.')}function el(tag,txt){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e}function render(){$('nav').replaceChildren();for(const c of ['All','Movies','Music','Shorts','Gaming','Education','Other','Liked']){const b=el('button',c);if(c===filter)b.className='primary';b.onclick=()=>{filter=c;render()};$('nav').append(b)}window.VFAutoPreview?.clear($('grid'));$('grid').replaceChildren();const q=$('search').value.toLowerCase();const list=items.filter(v=>(filter==='All'||(filter==='Liked'?v.liked:v.category===filter))&&(v.title+' '+v.channel).toLowerCase().includes(q));if(!list.length)$('grid').append(el('p',items.length?'No matching videos.':'Your library is empty. Select Create to add your first video.'));for(const v of list){const d=el('article');d.className='tile';const stage=el('div');stage.className='public-stage';const preview=el('video');preview.className='inline-preview';preview.hidden=true;preview.muted=true;preview.playsInline=true;preview.preload='none';preview.setAttribute('aria-hidden','true');preview.tabIndex=-1;const b=el('button','▶ Play');b.className='preview-play';b.setAttribute('aria-label','Play '+v.title+' with sound');b.onclick=()=>play(v);const hint=el('span','Auto-preview after 4s · muted');hint.className='preview-hint';stage.append(preview,b,hint);d.append(stage,el('h3',v.title),el('p',v.channel+' · '+v.category+' · '+v.views+' local views'));$('grid').append(d);window.VFAutoPreview?.watch(stage,preview,hint,async()=>URL.createObjectURL(v.blob));}}function play(v){window.VFAutoPreview?.cancel();const w=$('watch');const previous=w.querySelector('video');if(previous){previous.pause();previous.removeAttribute('src');previous.load();}if(activeUrl)URL.revokeObjectURL(activeUrl);activeUrl=URL.createObjectURL(v.blob);w.hidden=false;w.replaceChildren();const player=el('video');player.controls=true;player.src=activeUrl;player.playsInline=true;const like=el('button',v.liked?'♥ Liked':'♡ Like');like.onclick=()=>{v.liked=!v.liked;like.textContent=v.liked?'♥ Liked':'♡ Like';save(v)};const close=el('button','Close');close.onclick=()=>{player.pause();player.removeAttribute('src');player.load();w.replaceChildren();w.hidden=true;if(activeUrl)URL.revokeObjectURL(activeUrl);activeUrl=null};w.append(player,el('h2',v.title),el('p',v.channel),like,close);v.views++;save(v);w.scrollIntoView({behavior:'auto'})}$('search').oninput=render;$('create').onclick=()=>{if(db)$('upload').showModal();else alert('Storage is not ready.')};$('cancel').onclick=()=>$('upload').close();$('explore').onclick=()=>$('community').scrollIntoView({behavior:'smooth'});$('form').onsubmit=e=>{e.preventDefault();const f=$('file').files[0];if(!f)return;$('status').textContent='Saving locally…';save({id:crypto.randomUUID?.()||String(Date.now()),title:$('title').value,channel:$('channel').value,category:$('category').value,blob:f,views:0,liked:false},()=>{$('form').reset();$('status').textContent='';$('upload').close()})};render();</script><script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
 import {url,key} from './config.js';
@@ -19,8 +19,39 @@ const supabase=createClient(url,key);
 const grid=document.getElementById('public-grid');
 const message=document.getElementById('public-status');
 const watch=document.getElementById('public-watch');
+const publicFilters=document.getElementById('public-filters');
+let activePublicCategory='All';
 let latestPublicPlayRequest=0;
 function item(tag,content){const e=document.createElement(tag);if(content!==undefined)e.textContent=content;return e;}
+function filterPublicGrid(){
+  const query=document.getElementById('search').value.trim().toLowerCase();
+  window.VFAutoPreview?.cancel();
+  let shown=0;
+  for(const card of grid.children){
+    const matchesCategory=activePublicCategory==='All'||card.dataset.category===activePublicCategory;
+    const matchesSearch=(card.dataset.title+' '+card.dataset.creator).includes(query);
+    card.hidden=!(matchesCategory&&matchesSearch);
+    if(!card.hidden)shown++;
+  }
+  if(grid.childElementCount>0)message.textContent=shown+' of '+grid.childElementCount+' approved videos';
+}
+function buildPublicFilters(videos){
+  publicFilters.replaceChildren();
+  const options=['All','Movies','Music','Shorts','Gaming','Education','Other'];
+  for(const category of options){
+    const count=category==='All'?videos.length:videos.filter(v=>(v.category||'Other')===category).length;
+    if(category!=='All'&&!count)continue;
+    const btn=item('button',category+(count?' · '+count:''));
+    btn.type='button';btn.setAttribute('aria-pressed',String(category===activePublicCategory));
+    btn.onclick=()=>{
+      activePublicCategory=category;
+      for(const b of publicFilters.children)b.setAttribute('aria-pressed',String(b===btn));
+      filterPublicGrid();
+    };
+    publicFilters.append(btn);
+  }
+}
+document.getElementById('search').addEventListener('input',filterPublicGrid);
 async function publicPremieres(){
   message.textContent='Loading approved premieres…';window.VFAutoPreview?.clear(grid);grid.replaceChildren();
   try{
@@ -34,7 +65,7 @@ async function publicPremieres(){
        return;
     }
     const {data:videos,error:vErr}=await supabase.from('creator_uploads')
-      .select('id,owner_id,title,storage_path,created_at')
+      .select('id,owner_id,title,storage_path,thumbnail_path,category,created_at')
       .in('id',approved.map(r=>r.upload_id));
     if(vErr)throw vErr;
     const creatorIds=[...new Set(videos.map(v=>v.owner_id))];
@@ -44,11 +75,22 @@ async function publicPremieres(){
       names=new Map((profiles||[]).map(p=>[p.id,p.display_name]));
     }
     const byId=new Map(videos.map(v=>[v.id,v]));
+    buildPublicFilters(videos);
     for(const approvedRow of approved){
       const video=byId.get(approvedRow.upload_id);
       if(!video)continue;
       const card=item('article');card.className='public-item';
       const stage=item('div');stage.className='public-stage';
+      if(video.thumbnail_path){
+        const poster=item('img');poster.className='vf-poster';poster.alt='Thumbnail for '+video.title;
+        poster.loading='lazy';poster.hidden=true;stage.append(poster);
+        supabase.storage.from('creator-thumbnails').createSignedUrl(video.thumbnail_path,600)
+          .then(({data,error})=>{
+            if(!error&&data?.signedUrl&&grid.contains(card)){
+              poster.src=data.signedUrl;poster.hidden=false;
+            }
+          }).catch(()=>{});
+      }
       const inlineVideo=document.createElement('video');inlineVideo.className='inline-preview';
       inlineVideo.hidden=true;inlineVideo.muted=true;inlineVideo.playsInline=true;
       inlineVideo.preload='none';inlineVideo.setAttribute('aria-hidden','true');
@@ -57,7 +99,15 @@ async function publicPremieres(){
       const hint=item('span','Auto-preview after 4s · muted');hint.className='preview-hint';
       stage.append(inlineVideo,play,hint);
       const title=item('h3',video.title);
-      const creator=item('p',names.get(video.owner_id)||'Visionaryforge creator');
+      const creator=item('p');creator.className='byline';
+      const creatorLink=item('a',names.get(video.owner_id)||'Visionaryforge creator');
+      creatorLink.href='channel.html?id='+encodeURIComponent(video.owner_id);
+      creatorLink.setAttribute('aria-label','Visit '+creatorLink.textContent+' channel');
+      creator.append('by ',creatorLink);
+      const category=item('span',video.category||'Other');category.className='category-pill';
+      card.dataset.title=video.title.toLowerCase();
+      card.dataset.creator=creatorLink.textContent.toLowerCase();
+      card.dataset.category=video.category||'Other';
       play.onclick=async()=>{
         window.VFAutoPreview?.cancel();const requestId=++latestPublicPlayRequest;play.disabled=true;message.textContent='Preparing approved video playback…';
         try{
@@ -75,7 +125,7 @@ async function publicPremieres(){
         }catch(e){message.textContent='Unable to play this video: '+e.message;}
         finally{play.disabled=false;}
       };
-      card.append(stage,title,creator);grid.append(card);
+      card.append(stage,title,creator,category);grid.append(card);
       window.VFAutoPreview?.watch(stage,inlineVideo,hint,async()=>{
         const {data:signed,error:signError}=await supabase.storage.from('creator-private-videos')
           .createSignedUrl(video.storage_path,600);
@@ -84,6 +134,7 @@ async function publicPremieres(){
       });
     }
     message.textContent=grid.children.length?'Approved videos are ready to watch.':'No approved videos are available right now.';
+    filterPublicGrid();
   }catch(e){message.textContent='Unable to load premieres: '+e.message;}
 }
 document.getElementById('refresh-public').onclick=publicPremieres;
