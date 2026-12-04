@@ -9,8 +9,14 @@ html body a:not(.brand):not(.logo),html body p,html body small,html body label{
 html body .brand,html body .brand-mark,html body .logo{
   font-family:Georgia,"Times New Roman",serif!important;
 }
+/* Keep the uploaded artwork recognizable, instead of hiding it behind
+   the old 79–88% dark overlay. Strength is adjustable in ✦ Customize. */
 html.vf-has-skin body{
-  background-image:linear-gradient(125deg,rgba(7,8,17,.88),rgba(8,14,26,.79)),var(--vf-skin-image)!important;
+  background-color:#0a0c15!important;
+  background-image:linear-gradient(120deg,
+    rgba(6,8,20,var(--vf-skin-overlay-strong,.23)),
+    rgba(7,12,23,var(--vf-skin-overlay-soft,.15))),var(--vf-skin-image)!important;
+  background-repeat:no-repeat!important;
   background-size:cover!important;
   background-attachment:fixed!important;
   background-position:center center!important;
@@ -21,9 +27,18 @@ html.vf-has-skin body :is(.public-item,.tile,.channel-card,.review,#channel-watc
   border-color:color-mix(in srgb,var(--vf-skin-accent) 45%,#42445d)!important;
   backdrop-filter:blur(12px)
 }
+/* Show the skin inside the biggest visual surfaces as well. Keep a light
+   gradient and text shadow so headings remain readable over bright pictures. */
 html.vf-has-skin body :is(.hero,#channel-banner){
-  background:linear-gradient(110deg,rgba(15,16,29,.84),rgba(35,24,50,.56),rgba(7,29,40,.75))!important;
+  background-image:linear-gradient(110deg,
+    rgba(6,8,20,var(--vf-skin-overlay-strong,.23)),
+    rgba(11,10,28,var(--vf-skin-overlay-soft,.15))),var(--vf-skin-image)!important;
+  background-size:cover!important;
+  background-position:center!important;
   border-color:var(--vf-skin-accent)!important;
+}
+html.vf-has-skin body :is(.hero,#channel-banner) :is(h1,h2,p){
+  text-shadow:0 2px 12px rgba(0,0,0,.85),0 1px 3px #000;
 }
 html.vf-has-skin body :is(.primary,.preview-play,#upload-submit){
   box-shadow:0 3px 20px color-mix(in srgb,var(--vf-skin-accent) 25%,transparent)
@@ -83,6 +98,18 @@ html.vf-skin-dreamy body :is(.hero,#channel-banner,.public-item,.tile,.channel-c
 }
 .vf-appearance-panel input[type=file]::file-selector-button{
   border:0;border-radius:7px;background:#7055a8;color:#fff;padding:8px;
+}
+.vf-appearance-panel input[type=range]{
+  display:block!important;width:100%!important;min-height:32px!important;
+  margin:5px 0 2px!important;accent-color:#c6a0ff!important;
+  cursor:pointer!important;
+}
+.vf-appearance-panel .vf-strength-line{
+  display:flex!important;justify-content:space-between;align-items:center;
+  gap:10px;flex-wrap:wrap;
+}
+.vf-appearance-panel #vf-strength-value{
+  font-weight:800;color:#f6d7ff;background:#403354;padding:4px 9px;border-radius:9px;
 }
 .vf-appearance-panel .vf-buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
 .vf-appearance-panel button:not(.vf-close){
