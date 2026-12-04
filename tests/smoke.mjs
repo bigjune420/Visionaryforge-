@@ -417,7 +417,7 @@ assert.equal(customThemeValues.get('--vf-card-detail-color'),'#465266','Saved cr
 // Creator-owned skin & banner marketplace pilot; paid checkout is intentionally disabled.
 assert.ok(home.includes('href="marketplace.html"'), 'Marketplace accessible from the homepage header');
 assert.ok(home.includes('id="vf-market-promo"'), 'Homepage prominently promotes the creator marketplace');
-assert.ok(home.includes('Creator-owned skins and banners')===false || home.includes('Creator Marketplace'), 'Market promotion is branded');
+assert.ok(home.includes('V.F CREATOR MARKETPLACE') && home.includes('Explore Skins &amp; Banners'), 'Market promotion is branded');
 assert.ok(account.includes('href="marketplace.html#sell"'), 'Creator Studio links to market design uploads');
 assert.ok(account.includes('href="marketplace-review.html"'), 'Authorized reviewers can navigate to design moderation');
 assert.ok(marketplace.includes('Original creators retain copyright'), 'Creator retains copyright visibly');
@@ -457,6 +457,7 @@ assert.match(marketplaceSchema,/revoke all on public\.marketplace_artworks from 
 assert.match(marketplaceSchema,/revoke all on function public\.retire_my_marketplace_artwork\(uuid\) from public,anon/);
 assert.match(marketplaceSchema,/grant update\(status\) on public\.marketplace_artworks to authenticated/);
 assert.match(marketplaceSchema,/create policy "Design previews are public only after review"/);
+assert.match(marketplaceSchema,/create policy "Approved marketplace designs are publicly discoverable"/);
 const marketModule=marketplace.match(/<script type="module">([\s\S]*?)<\/script>/);
 const marketReviewModule=marketReview.match(/<script type="module">([\s\S]*?)<\/script>/);
 assert.ok(marketModule,'Marketplace module exists');
