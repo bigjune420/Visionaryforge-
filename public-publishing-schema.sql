@@ -108,3 +108,7 @@ create policy "Reviewers can preview submitted files"
    and exists(select 1 from public.creator_uploads v where v.storage_path=name));
 
 -- No public INSERT/UPDATE/DELETE rights on creator_uploads or Storage.
+
+-- RLS does not protect TRUNCATE; remove unnecessary relation privileges
+-- for the publicly discoverable upload metadata table.
+revoke truncate, trigger, references on public.creator_uploads from anon, authenticated;
