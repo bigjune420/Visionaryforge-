@@ -40,8 +40,31 @@
     comic: 'Comic Pop · Bold outlines',
     dreamy: 'Dreamy · Soft colors'
   });
+  // Presets emphasize readability on dark video cards; the original V.F logo stays unchanged.
+  const PALETTES = Object.freeze({
+    photo: {label:'Match my photo', bg:'#0c0b19', accent:null, glow:null},
+    violet: {label:'Royal Violet', bg:'#111020', accent:'#c5a0ff', glow:'#8ed7ff'},
+    ocean: {label:'Deep Ocean', bg:'#061c2d', accent:'#48d8f2', glow:'#7ec6ff'},
+    sapphire: {label:'Electric Blue', bg:'#08152b', accent:'#74aaff', glow:'#4be7ff'},
+    emerald: {label:'Emerald City', bg:'#071d19', accent:'#68e6ab', glow:'#73e2cd'},
+    ruby: {label:'Ruby Night', bg:'#250b18', accent:'#ff7698', glow:'#ffb38a'},
+    sunset: {label:'Sunset Gold', bg:'#291622', accent:'#ffb66c', glow:'#ff7fa3'},
+    gold: {label:'Gold Luxe', bg:'#1a180f', accent:'#e9c772', glow:'#f6df99'},
+    rose: {label:'Rose Quartz', bg:'#211222', accent:'#f8a3d0', glow:'#dbc0ff'},
+    teal: {label:'Teal Aurora', bg:'#081e27', accent:'#56e0d5', glow:'#88b4ff'},
+    crimson: {label:'Crimson Steel', bg:'#210e16', accent:'#f28283', glow:'#c1b3ff'},
+    copper: {label:'Copper Glow', bg:'#201711', accent:'#dba374', glow:'#f2d1a2'},
+    lavender: {label:'Lavender Sky', bg:'#191529', accent:'#ceb3ff', glow:'#a9dcff'},
+    mint: {label:'Mint Fresh', bg:'#0e211c', accent:'#adf3c1', glow:'#7fe3d8'},
+    amber: {label:'Amber Energy', bg:'#26190e', accent:'#ffd074', glow:'#ff9d68'},
+    ice: {label:'Arctic Ice', bg:'#0c1d2c', accent:'#a5ecff', glow:'#bee0ff'},
+    cyber: {label:'Cyberpunk', bg:'#160d2c', accent:'#fa93f7', glow:'#82f4ea'},
+    monochrome: {label:'Silver Noir', bg:'#12141a', accent:'#d3d8e8', glow:'#a8b4c6'},
+    custom: {label:'Custom Colors', bg:null, accent:null, glow:null}
+  });
   const defaults = () => ({ font: 'original', mode: 'cinematic', image: null,
-    accent: '#d1a3ff', glow: '#67dbe2', visibility: 85 });
+    accent: '#d1a3ff', glow: '#67dbe2', visibility: 85,
+    palette:'photo',themeBg:'#0c0b19',themeAccent:'#d1a3ff',themeGlow:'#67dbe2' });
   const validImage = data => typeof data === 'string' &&
     /^data:image\/(?:webp|jpeg|png);base64,[a-zA-Z0-9+/=]+$/.test(data) &&
     data.length < 2500000;
@@ -57,7 +80,11 @@
       accent: validColor(value.accent) ? value.accent : '#d1a3ff',
       glow: validColor(value.glow) ? value.glow : '#67dbe2',
       visibility: Number.isFinite(value.visibility) ?
-        Math.max(20, Math.min(100, Math.round(value.visibility / 5) * 5)) : 85
+        Math.max(20, Math.min(100, Math.round(value.visibility / 5) * 5)) : 85,
+      palette: Object.hasOwn(PALETTES,value.palette) ? value.palette : 'photo',
+      themeBg: validColor(value.themeBg) ? value.themeBg : '#0c0b19',
+      themeAccent: validColor(value.themeAccent) ? value.themeAccent : '#d1a3ff',
+      themeGlow: validColor(value.themeGlow) ? value.themeGlow : '#67dbe2'
     };
   }
   function read() {
@@ -67,6 +94,7 @@
   let state = read();
   let fontSelect = null, modeSelect = null, status = null, hasPhoto = null;
   let strengthSlider = null, strengthLabel = null;
+  let paletteButtons = null, bgPicker = null, accentPicker = null, glowPicker = null;
   const loadedFonts = new Set();
 
   function loadFont(font) {
@@ -83,8 +111,16 @@
     const root = document.documentElement;
     const entry = FONTS[state.font] || FONTS.original;
     root.style.setProperty('--vf-user-font', entry.css);
-    root.style.setProperty('--vf-skin-accent', state.accent);
-    root.style.setProperty('--vf-skin-glow', state.glow);
+    const chosen = PALETTES[state.palette] || PALETTES.photo;
+    const colors = state.palette === 'custom' ?
+      {bg:state.themeBg,accent:state.themeAccent,glow:state.themeGlow} :
+      state.palette === 'photo' ?
+      {bg:'#0c0b19',accent:state.accent,glow:state.glow} : chosen;
+    root.style.setProperty('--vf-theme-bg', colors.bg);
+    root.style.setProperty('--vf-theme-accent', colors.accent);
+    root.style.setProperty('--vf-theme-glow', colors.glow);
+    root.style.setProperty('--vf-skin-accent', colors.accent);
+    root.style.setProperty('--vf-skin-glow', colors.glow);
     // Lower image visibility increases the protective dark overlay.
     // At the new 85% default, the uploaded photo remains easy to recognize.
     const hidden = 100 - state.visibility;
@@ -106,6 +142,14 @@
     if (strengthLabel) strengthLabel.textContent = state.visibility + '%';
     if (hasPhoto) hasPhoto.textContent = state.image ?
       'Personal skin active on this device' : 'No photo selected · V.F original background';
+    if (paletteButtons) {
+      for (const button of paletteButtons.children) {
+        button.setAttribute('aria-pressed', String(button.dataset.palette === state.palette));
+      }
+    }
+    if(bgPicker) bgPicker.value = colors.bg;
+    if(accentPicker) accentPicker.value = colors.accent;
+    if(glowPicker) glowPicker.value = colors.glow;
   }
   function persist() {
     try {
@@ -224,6 +268,16 @@
         <div><h2>Make V.F yours</h2><p>Choose your typeface and transform your artwork into a fun app skin.</p></div>
         <button type="button" class="vf-close" aria-label="Close appearance settings">×</button>
       </div>
+      <fieldset class="vf-palette-fieldset">
+        <legend>Choose a color scheme</legend>
+        <div id="vf-palette-grid" class="vf-palette-grid" role="group" aria-label="Color theme presets"></div>
+        <p class="vf-hint">Pick a preset or create your own. The colors carry across all V.F pages.</p>
+        <div class="vf-palette-custom">
+          <label for="vf-color-bg">Background color<input id="vf-color-bg" type="color" value="#0c0b19"></label>
+          <label for="vf-color-accent">Main accent<input id="vf-color-accent" type="color" value="#d1a3ff"></label>
+          <label for="vf-color-glow">Secondary accent<input id="vf-color-glow" type="color" value="#67dbe2"></label>
+        </div>
+      </fieldset>
       <label for="vf-font-picker">App-wide font</label>
       <select id="vf-font-picker"></select>
       <div class="vf-sample"><strong>Beyond the ordinary.</strong><div>Make every moment yours ✦</div></div>
@@ -247,6 +301,26 @@
     modeSelect = panel.querySelector('#vf-photo-mode');
     status = panel.querySelector('#vf-appearance-status');
     hasPhoto = panel.querySelector('#vf-photo-state');
+    paletteButtons = panel.querySelector('#vf-palette-grid');
+    bgPicker = panel.querySelector('#vf-color-bg');
+    accentPicker = panel.querySelector('#vf-color-accent');
+    glowPicker = panel.querySelector('#vf-color-glow');
+    for(const [key,preset] of Object.entries(PALETTES)){
+      const btn=document.createElement('button');
+      btn.type='button';btn.className='vf-palette-option';
+      btn.dataset.palette=key;btn.setAttribute('aria-pressed','false');
+      btn.setAttribute('aria-label','Use '+preset.label+' color theme');
+      const swatch=document.createElement('span');
+      swatch.className='vf-palette-dot';
+      swatch.style.background=key==='photo' ?
+        'linear-gradient(125deg,#d1a3ff,#67dbe2,#40385e)' :
+        key==='custom' ?
+        'linear-gradient(120deg,#f7a4c5,#68baff,#8de2b5)' :
+        'linear-gradient(125deg,'+preset.bg+','+preset.accent+' 63%,'+preset.glow+')';
+      const label=document.createElement('span');label.textContent=preset.label;
+      btn.append(swatch,label);paletteButtons.append(btn);
+      btn.onclick=()=>change({palette:key},preset.label+' color scheme applied across V.F.');
+    }
     strengthSlider = panel.querySelector('#vf-background-strength');
     strengthLabel = panel.querySelector('#vf-strength-value');
     for (const [key, font] of Object.entries(FONTS)) {
@@ -270,6 +344,14 @@
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && !panel.hidden) closePanel();
     });
+    function customColorChanged(){
+      change({palette:'custom',themeBg:bgPicker.value,
+        themeAccent:accentPicker.value,themeGlow:glowPicker.value},
+        'Your custom colors are saved and applied across V.F.');
+    }
+    bgPicker.onchange=customColorChanged;
+    accentPicker.onchange=customColorChanged;
+    glowPicker.onchange=customColorChanged;
     fontSelect.onchange = () => change({ font: fontSelect.value }, 'Font applied across V.F.');
     modeSelect.onchange = () => change({ mode: modeSelect.value }, 'Skin effect updated.');
     // Update smoothly while dragging, but write the (possibly large) image to
