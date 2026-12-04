@@ -11,6 +11,8 @@ const schema = file('schema.sql');
 const earnings = file('earnings.html');
 const monetizeSchema = file('monetization-schema.sql');
 const privateVideoSchema = file('private-video-schema.sql');
+const review = file('review.html');
+const publishingSchema = file('public-publishing-schema.sql');
 
 assert.match(home, /href="account\.html"/);
 assert.match(home, /indexedDB\.open\('visionaryforge'/);
@@ -57,5 +59,33 @@ assert.ok(privateVideoSchema.includes('52428800'), 'Private Storage and metadata
 assert.match(privateVideoSchema,/alter table public\.creator_uploads enable row level security/i);
 assert.match(privateVideoSchema,/on storage\.objects\s+for insert to authenticated/i);
 assert.match(privateVideoSchema,/public,?\s*file_size_limit/i);
+
+
+// Review-gated public video publishing (static invariants, not a browser E2E).
+assert.ok(account.includes("from('publication_requests')"),'Account can request review');
+assert.ok(account.includes("'Request public release'"),'Owner gets review request action');
+assert.ok(account.includes("'withdrawn'"),'Owner can unpublish');
+assert.ok(account.includes(".eq('owner_id',user.id)"),'Owner library filters out uploads belonging to others');
+assert.ok(account.includes('id="reviewer-link" hidden'), 'Review tools are initially hidden');
+assert.ok(account.includes("from('platform_reviewers')"),'Reviewer link checks database role');
+assert.ok(review.includes("from('platform_reviewers')"),'Reviewer page checks authorization');
+assert.ok(review.includes("createSignedUrl(file.storage_path,600)"),'Reviewers can preview submissions');
+assert.ok(review.includes("decide('approved')")&&review.includes("decide('rejected')"),'Reviewers can approve and reject');
+assert.ok(home.includes('id="community"'), 'Homepage includes community Discover');
+assert.ok(home.includes('id="public-grid"'), 'Approved video grid is present');
+assert.ok(home.includes("eq('status','approved')"), 'Homepage explicitly filters approved requests');
+assert.ok(home.includes("createSignedUrl(video.storage_path,600)"), 'Public playback signs approved storage objects');
+assert.match(publishingSchema,/alter table public\.publication_requests enable row level security/i);
+assert.match(publishingSchema,/alter table public\.platform_reviewers enable row level security/i);
+assert.match(publishingSchema,/for insert to authenticated[\s\S]*status='pending'/i);
+assert.match(publishingSchema,/for update to authenticated[\s\S]*status in \('approved','rejected','pending'\)/i);
+assert.match(publishingSchema,/for select to anon,authenticated[\s\S]*status='approved'/i);
+assert.match(publishingSchema,/revoke truncate, trigger, references on public\.creator_uploads from anon, authenticated/i);
+const homeModules=[...home.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
+assert.equal(homeModules.length,1,'Exactly one homepage public-feed module exists');
+new AsyncFunction(homeModules[0][1].replace(/^import .*$/gm, ''));
+const reviewModule=review.match(/<script type="module">([\s\S]*?)<\/script>/);
+assert.ok(reviewModule,'Reviewer module exists');
+new AsyncFunction(reviewModule[1].replace(/^import .*$/gm, ''));
 
 console.log('Static smoke checks passed. Live auth, email and isolation still require a staging test.');
