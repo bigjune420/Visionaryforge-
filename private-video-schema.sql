@@ -1,6 +1,7 @@
 -- Private uploader only; no public reads, streaming or publishing.
+-- Supports 50 MiB TUS resumable pilot subject to the project-wide Storage limit.
 insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
-values ('creator-private-videos','creator-private-videos',false,31457280,array['video/mp4','video/webm'])
+values ('creator-private-videos','creator-private-videos',false,52428800,array['video/mp4','video/webm'])
 on conflict (id) do nothing;
 
 create policy "Creators upload videos only to their own folders" on storage.objects
@@ -25,7 +26,7 @@ create table public.creator_uploads (
  title text not null check(char_length(title) between 1 and 150),
  storage_path text not null unique,
  mime_type text not null check(mime_type in ('video/mp4','video/webm')),
- file_size_bytes bigint not null check(file_size_bytes between 1 and 31457280),
+ file_size_bytes bigint not null check(file_size_bytes between 1 and 52428800),
  created_at timestamptz not null default now(),
  constraint storage_path_is_owner_scoped check(split_part(storage_path,'/',1)=owner_id::text)
 );
