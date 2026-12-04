@@ -80,7 +80,7 @@ else{
           }catch(e){status.textContent='Could not play video: '+e.message;}
           finally{play.disabled=false;}
         };
-        article.append(stage,title,cat);grid.append(article);
+        const info=make('div');info.className='vf-card-info';info.append(title,cat);article.append(stage,info);grid.append(article);
         window.VFAutoPreview?.watch(stage,preview,hint,async()=>{
           const {data,error}=await s.storage.from('creator-private-videos').createSignedUrl(video.storage_path,600);
           if(error)throw error;
