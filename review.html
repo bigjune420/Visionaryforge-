@@ -20,16 +20,7 @@ video{display:block;width:100%;max-height:420px;background:#000;border-radius:10
 <div class="warning"><strong>Review checklist:</strong> Play the video and evaluate whether it is suitable for public release, including creator rights, prohibited content, and safety. Approving gives visitors access to the video using a time-limited playback link.</div>
 <p id="state" role="status" aria-live="polite">Checking reviewer access…</p>
 <section id="queue" hidden><h2>Waiting for approval</h2><div id="pending"></div></section>
-</main><script>
-// Stop other preview videos when a reviewer plays a new one.
-document.addEventListener('play',event=>{
-  const current=event.target;
-  if(!(current instanceof HTMLMediaElement))return;
-  for(const other of document.querySelectorAll('video,audio')){
-    if(other!==current&&!other.paused)other.pause();
-  }
-},true);
-</script><script type="module">
+</main><script src="playback-guard.js"></script><script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
 import {url,key} from './config.js';
 const s=createClient(url,key);
@@ -70,7 +61,7 @@ else{
            try{
              const {data:signed,error:signError}=await s.storage.from(bucket).createSignedUrl(file.storage_path,600);
              if(signError)throw signError;
-             video.src=signed.signedUrl;video.hidden=false;video.load();await video.play().catch(()=>{});
+             video.src=signed.signedUrl;video.hidden=false;video.load();video.scrollIntoView({behavior:'auto',block:'center'});await video.play().catch(()=>{});
              preview.textContent='Refresh preview link';
            }catch(e){state.textContent='Preview failed: '+e.message;}
            finally{preview.disabled=false;}
