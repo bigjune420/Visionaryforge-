@@ -425,10 +425,11 @@ assert.ok(marketplace.includes('Sales launch coming later'), 'Payment launch is 
 assert.ok(marketplace.includes('id="sell-form" hidden'), 'Submission form starts hidden until auth check');
 assert.ok(marketplace.includes("from('marketplace_artworks')"), 'Marketplace accesses the approved-only database');
 assert.ok(marketplace.includes(".eq('status','approved')"), 'Marketplace displays approved submissions only');
-assert.ok(marketplace.includes("createSignedUrl(item.preview_path,300)"), 'Public marketplace uses short-lived preview links');
-assert.ok(marketplace.includes("item.price_cents===0?'Use '"), 'Paid items cannot be applied without a purchase');
-assert.ok(marketplace.includes('button.disabled=item.price_cents>0'), 'Paid checkout button is intentionally disabled');
-assert.ok(marketplace.includes("VFApplyMarketplaceAsset(item.kind,blob)"), 'Free skin/banner purchase path applies locally');
+assert.ok(marketplace.includes("createSignedUrl(item.preview_path,120)"), 'Public marketplace uses short-lived watermarked preview links');
+assert.ok(marketplace.includes("Purchase required · Checkout coming soon"), 'All marketplace originals require purchase');
+assert.ok(marketplace.includes("button.type='button';button.disabled=true"), 'Paid checkout action is disabled until verification exists');
+assert.doesNotMatch(marketplace,/createSignedUrl\(item\.asset_path/,'Public catalog cannot sign original artwork links');
+assert.ok(marketplace.includes("from('marketplace_catalog')"), 'Public catalog omits original source paths');
 assert.ok(marketplace.includes('id="ownership" required'), 'Creators must assert upload rights before listing');
 assert.ok(marketplace.includes('id="make-banner"'), 'In-app banner maker action is available');
 assert.ok(marketplace.includes('id="banner-maker-text"'), 'Creators can enter unique banner text');
@@ -456,7 +457,8 @@ assert.ok(premiumStyles.includes("#vf-market-promo"), 'Marketplace campaign is s
 assert.match(marketplaceSchema,/create table public\.marketplace_artworks/);
 assert.match(marketplaceSchema,/alter table public\.marketplace_artworks enable row level security/);
 assert.match(marketplaceSchema,/status='approved'/);
-assert.match(marketplaceSchema,/m\.price_cents=0 and m\.status='approved'/);
+assert.match(marketplaceSchema,/drop policy if exists "Free approved originals may be applied by visitors"/);
+assert.match(marketplaceSchema,/check\(price_cents between 1 and 1000000\)/);
 assert.match(marketplaceSchema,/create policy "Creator submits only their own original designs for review"/);
 assert.match(marketplaceSchema,/create policy "Reviewer exclusively decides marketplace publication"/);
 assert.match(marketplaceSchema,/original_rights_confirmed boolean not null/);
@@ -465,6 +467,28 @@ assert.match(marketplaceSchema,/revoke all on function public\.retire_my_marketp
 assert.match(marketplaceSchema,/grant update\(status\) on public\.marketplace_artworks to authenticated/);
 assert.match(marketplaceSchema,/create policy "Design previews are public only after review"/);
 assert.match(marketplaceSchema,/create policy "Approved marketplace designs are publicly discoverable"/);
+
+assert.match(marketplaceSchema,/create table public\.marketplace_purchase_entitlements/);
+assert.match(marketplaceSchema,/buyer_id uuid not null references auth\.users/);
+assert.match(marketplaceSchema,/verified_payment_id text not null unique/);
+assert.match(marketplaceSchema,/verified_at timestamptz not null/);
+assert.match(marketplaceSchema,/alter table public\.marketplace_purchase_entitlements enable row level security/);
+assert.match(marketplaceSchema,/revoke all on public\.marketplace_purchase_entitlements from public,anon,authenticated/);
+assert.match(marketplaceSchema,/grant select on public\.marketplace_purchase_entitlements to authenticated/);
+assert.doesNotMatch(marketplaceSchema,/grant (?:insert|update|delete) on public\.marketplace_purchase_entitlements to authenticated/);
+assert.match(marketplaceSchema,/create policy "Verified paying buyer may access their licensed artwork"/);
+assert.match(marketplaceSchema,/e\.buyer_id=\(select auth\.uid\(\)\)/);
+assert.match(marketplaceSchema,/e\.verified_at is not null and e\.revoked_at is null/);
+assert.match(marketplaceSchema,/null::text as free_asset_path/);
+assert.ok(marketplace.includes("p.fillText('PREVIEW ONLY · ORIGINAL LOCKED'"),'Previews are visibly marked as not licensed');
+assert.ok(marketplace.includes("p.fillText('V.F PREVIEW'"),'Previews contain repeated watermarks');
+assert.ok(marketplace.includes("const maxW=kind==='banner'?640:520"),'Preview is reduced resolution');
+assert.ok(marketplace.includes("min=\"0.01\""), 'Marketplace requires a positive price');
+assert.ok(marketReview.includes("safetyCheck.onchange"),'Reviewers must check the watermark before approval');
+assert.ok(marketReview.includes("if(next==='approved'&&!safetyCheck.checked)"),'Review will not approve unchecked previews');
+assert.ok(account.includes('Approved video thumbnails and anything displayed publicly can be saved or screenshotted.'),
+  'Creator Studio warns against exposing premium source art in public thumbnails');
+
 const marketModule=marketplace.match(/<script type="module">([\s\S]*?)<\/script>/);
 const marketReviewModule=marketReview.match(/<script type="module">([\s\S]*?)<\/script>/);
 assert.ok(marketModule,'Marketplace module exists');
