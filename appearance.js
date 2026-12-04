@@ -41,7 +41,7 @@
     dreamy: 'Dreamy · Soft colors'
   });
   const defaults = () => ({ font: 'original', mode: 'cinematic', image: null,
-    accent: '#d1a3ff', glow: '#67dbe2' });
+    accent: '#d1a3ff', glow: '#67dbe2', visibility: 85 });
   const validImage = data => typeof data === 'string' &&
     /^data:image\/(?:webp|jpeg|png);base64,[a-zA-Z0-9+/=]+$/.test(data) &&
     data.length < 2500000;
@@ -55,7 +55,9 @@
       mode: Object.hasOwn(MODES, value.mode) ? value.mode : 'cinematic',
       image: validImage(value.image) ? value.image : null,
       accent: validColor(value.accent) ? value.accent : '#d1a3ff',
-      glow: validColor(value.glow) ? value.glow : '#67dbe2'
+      glow: validColor(value.glow) ? value.glow : '#67dbe2',
+      visibility: Number.isFinite(value.visibility) ?
+        Math.max(20, Math.min(100, Math.round(value.visibility / 5) * 5)) : 85
     };
   }
   function read() {
@@ -64,6 +66,7 @@
   }
   let state = read();
   let fontSelect = null, modeSelect = null, status = null, hasPhoto = null;
+  let strengthSlider = null, strengthLabel = null;
   const loadedFonts = new Set();
 
   function loadFont(font) {
@@ -82,6 +85,11 @@
     root.style.setProperty('--vf-user-font', entry.css);
     root.style.setProperty('--vf-skin-accent', state.accent);
     root.style.setProperty('--vf-skin-glow', state.glow);
+    // Lower image visibility increases the protective dark overlay.
+    // At the new 85% default, the uploaded photo remains easy to recognize.
+    const hidden = 100 - state.visibility;
+    root.style.setProperty('--vf-skin-overlay-strong', (0.12 + hidden * 0.007).toFixed(3));
+    root.style.setProperty('--vf-skin-overlay-soft', (0.06 + hidden * 0.006).toFixed(3));
     root.classList.toggle('vf-has-skin', Boolean(state.image));
     for (const name of Object.keys(MODES)) root.classList.remove('vf-skin-' + name);
     if (state.image) {
@@ -94,6 +102,8 @@
     loadFont(state.font);
     if (fontSelect) fontSelect.value = state.font;
     if (modeSelect) modeSelect.value = state.mode;
+    if (strengthSlider) strengthSlider.value = String(state.visibility);
+    if (strengthLabel) strengthLabel.textContent = state.visibility + '%';
     if (hasPhoto) hasPhoto.textContent = state.image ?
       'Personal skin active on this device' : 'No photo selected · V.F original background';
   }
@@ -222,6 +232,9 @@
       <label for="vf-photo-upload">Turn a favorite image into your skin</label>
       <input id="vf-photo-upload" type="file" accept="image/jpeg,image/png,image/webp">
       <p class="vf-hint">JPG, PNG or WebP, up to 16 MB. Compressed and saved only on this device — not uploaded to V.F.</p>
+      <label for="vf-background-strength" class="vf-strength-line"><span>Background photo visibility</span><span id="vf-strength-value">85%</span></label>
+      <input id="vf-background-strength" type="range" min="20" max="100" step="5" value="85" aria-label="Background photo visibility">
+      <p class="vf-hint">Move right to see your photo more clearly; move left for a darker background.</p>
       <p id="vf-photo-state" class="vf-hint"></p>
       <div class="vf-buttons">
         <button type="button" id="vf-remove-photo">Remove photo</button>
@@ -234,6 +247,8 @@
     modeSelect = panel.querySelector('#vf-photo-mode');
     status = panel.querySelector('#vf-appearance-status');
     hasPhoto = panel.querySelector('#vf-photo-state');
+    strengthSlider = panel.querySelector('#vf-background-strength');
+    strengthLabel = panel.querySelector('#vf-strength-value');
     for (const [key, font] of Object.entries(FONTS)) {
       const opt = document.createElement('option'); opt.value = key;
       opt.textContent = font.label; fontSelect.append(opt);
@@ -257,6 +272,17 @@
     });
     fontSelect.onchange = () => change({ font: fontSelect.value }, 'Font applied across V.F.');
     modeSelect.onchange = () => change({ mode: modeSelect.value }, 'Skin effect updated.');
+    // Update smoothly while dragging, but write the (possibly large) image to
+    // localStorage only when released to avoid lag on Android phones.
+    strengthSlider.oninput = () => {
+      state = validated({ ...state, visibility: Number(strengthSlider.value) });
+      apply();
+      notice('Background visibility: ' + state.visibility + '%');
+    };
+    strengthSlider.onchange = () => {
+      notice(persist() ? 'Photo visibility saved at ' + state.visibility + '%.' :
+        'Photo visibility changed, but this browser could not save it.');
+    };
     panel.querySelector('#vf-photo-upload').onchange = async event => {
       const input = event.currentTarget, photo = input.files?.[0];
       if (!photo) return;
