@@ -143,7 +143,7 @@ assert.equal(videoB.paused,true,'Switching apps pauses playback');
 // Ten-second muted preview tests (mocked scroll observer; no real network call).
 const autoPreview=file('auto-preview.js');
 new Function(autoPreview);
-assert.match(autoPreview,/const DELAY_MS = 10000/);
+assert.match(autoPreview,/const DELAY_MS = 4000/);
 assert.match(autoPreview,/const MIN_VISIBLE = 0\.65/);
 assert.match(autoPreview,/entry\.media\.muted = true/);
 assert.match(autoPreview,/entry\.media\.playsInline = true/);
@@ -153,7 +153,7 @@ assert.ok(home.includes('window.VFAutoPreview?.watch(stage,inlineVideo,hint'),'A
 assert.ok(home.includes('window.VFAutoPreview?.clear(grid)'),'Feed refresh cleans up old previews');
 assert.ok(home.includes('window.VFAutoPreview?.cancel()'),'Manual play cancels muted previews');
 assert.ok(home.includes("createSignedUrl(video.storage_path,600)"),'Approved preview uses private signed URLs');
-assert.ok(home.includes("Auto-preview after 10s · muted"),'Preview delay and mute behavior are shown to viewers');
+assert.ok(home.includes("Auto-preview after 4s · muted"),'Preview delay and mute behavior are shown to viewers');
 
 const previewDocumentListeners=new Map(),previewWindowListeners=new Map(),previewTimers=new Map();
 let previewObserver,previewTimerId=0;
@@ -191,12 +191,12 @@ const previewContext={
 runInNewContext(autoPreview,previewContext);
 const controller=previewWindow.VFAutoPreview;
 const stage1=makeStage(),stage2=makeStage();
-const hint1={textContent:'Preview in 10s'},hint2={textContent:'Preview in 10s'};
+const hint1={textContent:'Preview in 4s'},hint2={textContent:'Preview in 4s'};
 controller.watch(stage1,previewVideo1,hint1,async()=>'https://example.test/v1.mp4');
 previewObserver.show(stage1,1);
 assert.equal(previewTimers.size,1,'First visible video schedules preview');
-assert.equal(Array.from(previewTimers.values())[0].delay,10000,'Preview waits 10 seconds');
-assert.equal(previewVideo1.played,0,'No autoplay before 10 seconds');
+assert.equal(Array.from(previewTimers.values())[0].delay,4000,'Preview waits 4 seconds');
+assert.equal(previewVideo1.played,0,'No autoplay before 4 seconds');
 let [nextPreviewId,nextPreviewTimer]=previewTimers.entries().next().value;
 previewTimers.delete(nextPreviewId);nextPreviewTimer.callback();
 await new Promise(setImmediate);
