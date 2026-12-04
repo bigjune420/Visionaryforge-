@@ -400,12 +400,23 @@
     bgPicker.onchange=customColorChanged;
     accentPicker.onchange=customColorChanged;
     glowPicker.onchange=customColorChanged;
-    cardBgPicker.oninput=()=>change({cardBg:cardBgPicker.value},
-      'Video information background updated.');
-    cardTitlePicker.oninput=()=>change({cardTitle:cardTitlePicker.value},
-      'Video title color updated.');
-    cardMetaPicker.oninput=()=>change({cardMeta:cardMetaPicker.value},
-      'Creator and details color updated.');
+    // Preview the colors instantly; save only on commit so large local photo
+    // skins are not rewritten to storage repeatedly while dragging on Android.
+    function previewCardColor(field,value){
+      state=validated({...state,[field]:value});
+      apply();
+      notice('Video information colors updated. Release to save.');
+    }
+    function saveCardColors(){
+      notice(persist()?'Video information colors saved across V.F.':
+        'Video colors applied, but this browser could not save them.');
+    }
+    cardBgPicker.oninput=()=>previewCardColor('cardBg',cardBgPicker.value);
+    cardTitlePicker.oninput=()=>previewCardColor('cardTitle',cardTitlePicker.value);
+    cardMetaPicker.oninput=()=>previewCardColor('cardMeta',cardMetaPicker.value);
+    cardBgPicker.onchange=saveCardColors;
+    cardTitlePicker.onchange=saveCardColors;
+    cardMetaPicker.onchange=saveCardColors;
     panel.querySelector('#vf-match-card-colors').onclick=()=>
       change({cardBg:null,cardTitle:null,cardMeta:null},
         'Video information colors now match the selected theme.');
