@@ -10,6 +10,7 @@ const config = file('config.js');
 const schema = file('schema.sql');
 const earnings = file('earnings.html');
 const monetizeSchema = file('monetization-schema.sql');
+const privateVideoSchema = file('private-video-schema.sql');
 
 assert.match(home, /href="account\.html"/);
 assert.match(home, /indexedDB\.open\('visionaryforge'/);
@@ -42,5 +43,19 @@ assert.match(monetizeSchema, /auth\.uid\(\)/);
 const earningsModule = earnings.match(/<script type="module">([\s\S]*?)<\/script>/);
 assert.ok(earningsModule, 'Creator Studio script exists');
 new AsyncFunction(earningsModule[1].replace(/^import .*$/gm, ''));
+
+assert.ok(account.includes('max 50 MB'), 'Uploader advertises 50 MB pilot');
+assert.ok(account.includes('MAX_VIDEO_SIZE=50*1024*1024'), 'Client limits file size to 50 MiB');
+assert.ok(account.includes("new tus.Upload(file"), 'Uses resumable uploads');
+assert.ok(account.includes('chunkSize:6*1024*1024'), 'Uses six MiB chunks');
+assert.ok(account.includes('findPreviousUploads()'), 'Can resume an interrupted upload');
+assert.ok(account.includes('fingerprint:()=>Promise.resolve'), 'Resuming is bound to owner and file path');
+assert.ok(account.includes('id="upload-progress"'), 'Progress meter is visible when needed');
+assert.ok(account.includes('id="upload-pause"'), 'Pause/resume control exists');
+assert.ok(account.includes("onError:reject"), 'TUS errors surface to the user');
+assert.ok(privateVideoSchema.includes('52428800'), 'Private Storage and metadata use 50 MiB ceiling');
+assert.match(privateVideoSchema,/alter table public\.creator_uploads enable row level security/i);
+assert.match(privateVideoSchema,/on storage\.objects for insert to authenticated/i);
+assert.match(privateVideoSchema,/public,?\s*file_size_limit/i);
 
 console.log('Static smoke checks passed. Live auth, email and isolation still require a staging test.');
