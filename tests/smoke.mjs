@@ -55,7 +55,7 @@ assert.ok(account.includes('id="upload-pause"'), 'Pause/resume control exists');
 assert.ok(account.includes("onError:reject"), 'TUS errors surface to the user');
 assert.ok(privateVideoSchema.includes('52428800'), 'Private Storage and metadata use 50 MiB ceiling');
 assert.match(privateVideoSchema,/alter table public\.creator_uploads enable row level security/i);
-assert.match(privateVideoSchema,/on storage\.objects for insert to authenticated/i);
+assert.match(privateVideoSchema,/on storage\.objects\s+for insert to authenticated/i);
 assert.match(privateVideoSchema,/public,?\s*file_size_limit/i);
 
 console.log('Static smoke checks passed. Live auth, email and isolation still require a staging test.');
