@@ -1,0 +1,291 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b101b"><meta name="description" content="Create, own and showcase original V.F skins and banners. The creator marketplace is in preview.">
+<title>Skin & Banner Marketplace | V.F</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10111c;color:#fff;font:16px system-ui,sans-serif}
+a{color:#cfbbff}button,input,select,textarea{font:inherit}
+button{background:#6843b4;color:#fff;border:1px solid #9284b5;border-radius:10px;padding:10px 15px;cursor:pointer;min-height:44px}
+button:disabled{opacity:.55;cursor:not-allowed}
+header{display:flex;gap:17px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:15px 22px;background:#111522;border-bottom:1px solid #4b4267}
+header a{text-decoration:none}header .logo{font:bold italic 35px Georgia,serif;color:#e3d1ff}
+main{width:min(1250px,100%);margin:auto;padding:24px clamp(15px,3vw,32px) 75px}
+.vf-market-hero{border-radius:20px;padding:clamp(26px,5vw,60px);border:1px solid #8e70b0;background:linear-gradient(120deg,#453365,#133548);margin-bottom:30px}
+.vf-market-hero .kicker{font-size:12px;letter-spacing:.2em;font-weight:800;color:#ffe4a8}
+.vf-market-hero h1{font-size:clamp(33px,6vw,61px);max-width:860px;line-height:1.04;letter-spacing:-.04em;margin:14px 0}
+.vf-market-hero p{max-width:740px;color:#f0eaf8;font-size:clamp(16px,2.5vw,20px)}
+.pill{display:inline-flex;border:1px solid #8e82ab;border-radius:30px;padding:6px 12px;margin:8px 10px 4px 0;color:#f3eaff;background:#ffffff18;font-size:13px}
+h2{font-size:clamp(25px,4vw,34px);margin:30px 0 7px}p{line-height:1.5}small,.muted{color:#c4c1d0}
+#market-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:18px;margin:22px 0}
+.vf-market-card{background:#1a1a2d;border:1px solid #52446c;border-radius:16px;padding:10px;overflow:hidden;display:flex;flex-direction:column;gap:9px}
+.vf-market-card img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:11px;background:linear-gradient(120deg,#4c347a,#106173);border:1px solid #635b83}
+.vf-market-info{padding:13px;border-radius:11px;background:#29233a;flex:1}
+.vf-market-info h3{font-size:19px;margin:0 0 7px}.vf-market-info p{margin:7px 0;font-size:13px}
+.price{font-weight:800;color:#ffda98}
+.vf-market-card button{width:100%}
+#type-filters{display:flex;flex-wrap:wrap;gap:10px;margin:13px 0}
+#type-filters button{background:#222337}#type-filters button[aria-pressed=true]{background:#6744ae;border-color:#e0d2ff}
+.market-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;margin-top:35px}
+.panel{border:1px solid #58516e;border-radius:17px;background:#171827;padding:clamp(17px,3vw,28px);min-width:0}
+.panel h2{margin:0 0 8px}.panel p{color:#d6d2e0}
+label{display:block;font-weight:650;margin:14px 0 7px}
+input:not([type=checkbox]),select,textarea{background:#292638;border:1px solid #6e6882;color:white;padding:12px;border-radius:10px;width:100%;font:inherit}
+input[type=checkbox]{width:20px;height:20px;accent-color:#9a70e9}
+.checkbox-line{display:flex;align-items:start;gap:11px;font-size:14px;line-height:1.45}
+.checkbox-line label{margin:0;font-weight:500}
+form button{margin-top:18px}
+#my-designs{list-style:none;padding:0;display:grid;gap:12px}
+#my-designs li{background:#23233a;border:1px solid #504869;border-radius:12px;padding:14px;overflow-wrap:anywhere}
+#my-designs li button{display:block;margin-top:9px}
+.notice{font-size:14px;color:#e8d8fc;padding:9px 0;min-height:21px}
+.status{display:inline-block;padding:3px 8px;border:1px solid #9c8fb3;border-radius:30px;font-size:12px;color:#fff}
+.fineprint{font-size:13px;color:#c5bed2}
+@media(max-width:760px){.market-layout{grid-template-columns:1fr}header .logo{font-size:29px}}
+</style><link rel="stylesheet" href="appearance.css"><script defer src="appearance.js"></script></head>
+<body><header><a class="logo" href="index.html">V.F</a><a href="index.html#community">Watch</a><a href="account.html">Creator Studio</a><a href="#sell">Submit a design</a></header>
+<main>
+<section class="vf-market-hero"><span class="kicker">V.F · CREATOR MARKETPLACE</span>
+<h1>Create it. Own it. Showcase it.</h1>
+<p>Original skins and banners made by the community. Design your look, keep ownership of your creative work, and prepare it for future sales on Visionaryforge.</p>
+<span class="pill">Original creators retain copyright</span><span class="pill">Artist-approved designs</span><span class="pill">Sales launch coming later</span>
+<p><a href="#sell" style="display:inline-block;background:#7149be;color:white;border-radius:10px;padding:12px 17px;margin-top:13px;text-decoration:none;font-weight:700">Submit your skin or banner</a></p>
+</section>
+<section aria-labelledby="browse-heading"><h2 id="browse-heading">Explore creator designs</h2><p class="muted">Preview skin and banner designs. Free designs can be applied for personal V.F use; paid checkout isn't available yet.</p>
+<div id="type-filters" role="group" aria-label="Filter designs by type">
+<button type="button" data-type="all" aria-pressed="true">All designs</button>
+<button type="button" data-type="skin" aria-pressed="false">Skins</button>
+<button type="button" data-type="banner" aria-pressed="false">Banners</button>
+</div>
+<p id="market-status" class="notice" aria-live="polite">Loading approved designs…</p><div id="market-grid"></div></section>
+<div class="market-layout">
+<section class="panel" id="sell" aria-labelledby="sell-heading">
+<h2 id="sell-heading">Creator Design Studio</h2>
+<p>Upload original artwork or submit your existing personal V.F skin. Designs require approval before anyone can see them.</p>
+<p id="sign-in-note" class="notice">Checking creator sign-in…</p>
+<form id="sell-form" hidden>
+<label for="design-kind">Design type</label><select id="design-kind"><option value="skin">Full-page skin</option><option value="banner">Wide banner</option></select>
+<label for="design-title">Design title</label><input id="design-title" maxlength="90" minlength="3" required placeholder="Give your creation a name">
+<label for="design-description">Description</label><textarea id="design-description" maxlength="600" rows="3" placeholder="Colors, mood and inspiration"></textarea>
+<label for="design-price">Planned selling price (USD)</label><input id="design-price" type="number" min="0" max="10000" step="0.01" value="0.00" required>
+<p class="fineprint">Free designs may be used when approved. A paid price reserves your intended offer; purchases and payouts remain disabled until secure checkout launches.</p>
+<label for="design-image">Original artwork (JPG, PNG, WebP, up to 16 MB)</label>
+<input id="design-image" type="file" accept="image/jpeg,image/png,image/webp">
+<button id="use-local-skin" type="button">Use my current custom skin image</button>
+<p id="chosen-source" class="fineprint">For banners, a wide landscape image works best. We create a small watermarked marketplace preview.</p>
+<div class="checkbox-line"><input type="checkbox" id="ownership" required><label for="ownership">I created this artwork or have the rights needed to license it. I retain ownership and authorize V.F to display its preview. Free use grants viewers a non-exclusive personal-use license—not copyright or resale rights.</label></div>
+<button type="submit" id="design-submit">Submit design for review</button>
+<p id="seller-status" class="notice" aria-live="polite"></p></form>
+</section>
+<section class="panel"><h2>Your designs</h2>
+<p>See submission and review statuses. Only approved designs are publicly discoverable.</p>
+<ul id="my-designs"><li class="muted">Sign in to see your submissions.</li></ul>
+<p class="fineprint">Creators remain the copyright holders. Approved listings may be retired; signed preview links can remain active briefly. Real sales, fees, purchase licenses and payouts require the future payments launch.</p>
+</section>
+</div>
+</main>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
+import {url,key} from './config.js';
+const s=createClient(url,key);
+const $=id=>document.getElementById(id);
+const ORIGINALS='vf-marketplace-originals',PREVIEWS='vf-marketplace-previews';
+let user=null,loaded=[],filter='all',skinFromLocal=false;
+const formatPrice=c=>c===0?'FREE':'$'+(c/100).toFixed(2);
+const tell=(where,message)=>$(where).textContent=message;
+const escapeString=String;
+const entry=(tag,value)=>{const el=document.createElement(tag);if(value!==undefined)el.textContent=value;return el};
+function renderCatalog(){
+  $('market-grid').replaceChildren();
+  const shown=loaded.filter(x=>filter==='all'||x.kind===filter);
+  if(!shown.length){tell('market-status','No approved '+(filter==='all'?'designs':filter+' designs')+' yet. Be the first to submit one.');return;}
+  tell('market-status',shown.length+' approved design'+(shown.length===1?'':'s')+'.');
+  for(const item of shown){
+    const card=entry('article');card.className='vf-market-card';
+    const img=entry('img');img.alt='Preview: '+item.title;img.loading='lazy';
+    img.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270"><rect width="100%" height="100%" fill="#2a2446"/><text x="50%" y="50%" text-anchor="middle" fill="#dfcfff" font-size="36">V.F</text></svg>');
+    s.storage.from(PREVIEWS).createSignedUrl(item.preview_path,300).then(({data,error})=>{
+      if(!error&&data?.signedUrl&&card.isConnected)img.src=data.signedUrl;
+    }).catch(()=>{});
+    const info=entry('div');info.className='vf-market-info';
+    const title=entry('h3',item.title),kind=entry('small',item.kind==='skin'?'Full-page skin':'Wide banner');
+    const description=entry('p',item.description||'Original V.F community artwork.');
+    const creator=entry('p','Creator: '+(item.creatorName||'V.F designer'));
+    const price=entry('p',formatPrice(item.price_cents));price.className='price';
+    info.append(title,kind,description,creator,price);
+    const button=entry('button',item.price_cents===0?'Use '+(item.kind==='skin'?'Skin':'Banner'):'Paid checkout coming soon');
+    button.type='button';button.disabled=item.price_cents>0;
+    button.onclick=async()=>{
+      button.disabled=true;tell('market-status','Preparing your licensed design…');
+      try{
+        const {data,error}=await s.storage.from(ORIGINALS).createSignedUrl(item.asset_path,120);
+        if(error)throw error;
+        const response=await fetch(data.signedUrl);
+        if(!response.ok)throw Error('Original artwork is unavailable.');
+        const blob=await response.blob();
+        if(blob.size>4*1024*1024)throw Error('Artwork is too large.');
+        if(typeof window.VFApplyMarketplaceAsset!=='function')throw Error('Refresh to load the V.F personalization studio.');
+        await window.VFApplyMarketplaceAsset(item.kind,blob);
+        tell('market-status',item.title+' applied to your V.F appearance. The creator retains copyright.');
+      }catch(e){tell('market-status','Could not apply design: '+e.message);}
+      finally{button.disabled=false;}
+    };
+    card.append(img,info,button);$('market-grid').append(card);
+  }
+}
+async function loadCatalog(){
+  try{
+    const {data,error}=await s.from('marketplace_artworks')
+      .select('id,owner_id,kind,title,description,price_cents,asset_path,preview_path,status')
+      .eq('status','approved').order('requested_at',{ascending:false}).limit(80);
+    if(error)throw error;
+    const ids=[...new Set(data.map(x=>x.owner_id))];
+    let names=new Map();
+    if(ids.length){
+      const {data:profiles}=await s.from('profiles').select('id,display_name').in('id',ids);
+      names=new Map((profiles||[]).map(x=>[x.id,x.display_name]));
+    }
+    loaded=data.map(x=>({...x,creatorName:names.get(x.owner_id)||'V.F designer'}));
+    renderCatalog();
+  }catch(e){tell('market-status','Catalog unavailable: '+e.message);}
+}
+for(const btn of document.querySelectorAll('#type-filters button')){
+  btn.onclick=()=>{
+    filter=btn.dataset.type;
+    for(const b of document.querySelectorAll('#type-filters button'))b.setAttribute('aria-pressed',String(b===btn));
+    renderCatalog();
+  };
+}
+function canvasBlob(canvas,type,quality){
+  return new Promise(resolve=>canvas.toBlob(resolve,type,quality));
+}
+async function prepareDesign(file,kind){
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||!file.size||file.size>16*1024*1024)
+    throw Error('Choose a JPG, PNG or WebP image under 16 MB.');
+  const bitmap=await createImageBitmap(file);
+  try{
+    const canvas=document.createElement('canvas');
+    if(kind==='banner'){
+      canvas.width=1800;canvas.height=600;
+    }else{
+      const scale=Math.min(1,1440/bitmap.width,1440/bitmap.height);
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+      canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    }
+    const ctx=canvas.getContext('2d');if(!ctx)throw Error('Image editing is unavailable.');
+    if(kind==='banner'){
+      const scale=Math.max(canvas.width/bitmap.width,canvas.height/bitmap.height);
+      const sourceWidth=canvas.width/scale,sourceHeight=canvas.height/scale;
+      ctx.drawImage(bitmap,(bitmap.width-sourceWidth)/2,(bitmap.height-sourceHeight)/2,
+        sourceWidth,sourceHeight,0,0,canvas.width,canvas.height);
+    }else ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    let original=await canvasBlob(canvas,'image/webp',0.82);
+    if(!original||original.type!=='image/webp')original=await canvasBlob(canvas,'image/jpeg',0.72);
+    if(!original||original.size>4*1024*1024)throw Error('Image is too large to submit. Try a smaller picture.');
+    const preview=document.createElement('canvas');
+    const w=kind==='banner'?900:640;
+    const factor=w/canvas.width;
+    preview.width=w;preview.height=Math.max(1,Math.round(canvas.height*factor));
+    const p=preview.getContext('2d');p.drawImage(canvas,0,0,preview.width,preview.height);
+    p.save();p.translate(preview.width/2,preview.height/2);p.rotate(-Math.PI/12);
+    p.font='bold '+Math.max(22,Math.round(preview.width/13))+'px system-ui';
+    p.textAlign='center';p.fillStyle='rgba(255,255,255,0.69)';
+    p.shadowColor='rgba(0,0,0,.7)';p.shadowBlur=8;
+    p.fillText('V.F PREVIEW',0,0,preview.width*.85);p.restore();
+    let thumb=await canvasBlob(preview,'image/webp',0.65);
+    if(!thumb||thumb.type!=='image/webp')thumb=await canvasBlob(preview,'image/jpeg',0.60);
+    if(!thumb||thumb.size>1048576)throw Error('Image preview is too large. Try a smaller picture.');
+    return {original,thumb};
+  }finally{bitmap.close?.();}
+}
+async function loadMyDesigns(){
+  if(!user)return;
+  const {data,error}=await s.from('marketplace_artworks')
+    .select('id,title,kind,price_cents,status,requested_at').eq('owner_id',user.id)
+    .order('requested_at',{ascending:false}).limit(80);
+  $('my-designs').replaceChildren();
+  if(error){$('my-designs').append(entry('li','Unable to load: '+error.message));return;}
+  if(!data.length){$('my-designs').append(entry('li','No designs submitted yet.'));return;}
+  for(const item of data){
+    const li=entry('li');
+    const title=entry('strong',item.title+' · '+(item.kind==='skin'?'Skin':'Banner'));
+    const row=entry('p',formatPrice(item.price_cents)+' · ');
+    const badge=entry('span',item.status);badge.className='status';row.append(badge);li.append(title,row);
+    if(item.status!=='retired'){
+      const btn=entry('button','Retire listing');
+      btn.onclick=async()=>{
+        if(!confirm('Remove this design from the marketplace? Existing short-lived preview links may continue briefly.'))return;
+        btn.disabled=true;
+        try{
+          const {data:retired,error:retireError}=await s.rpc('retire_my_marketplace_artwork',{p_artwork_id:item.id});
+          if(retireError||!retired)throw retireError||Error('Unable to retire this listing.');
+          await loadMyDesigns();await loadCatalog();
+        }catch(e){tell('seller-status','Could not retire listing: '+e.message);btn.disabled=false;}
+      };
+      li.append(btn);
+    }
+    $('my-designs').append(li);
+  }
+}
+$('use-local-skin').onclick=()=>{
+  try{
+    const saved=JSON.parse(localStorage.getItem('vf-appearance-v1')||'{}');
+    if(typeof saved.image!=='string'||!saved.image.startsWith('data:image/'))
+      throw Error('Choose a custom photo skin in ✦ Customize first.');
+    skinFromLocal=true;$('design-kind').value='skin';$('design-image').value='';
+    tell('chosen-source','Using your current personal skin artwork. It will be uploaded only when you submit the listing.');
+  }catch(e){tell('seller-status',e.message);}
+};
+$('design-image').onchange=()=>{skinFromLocal=false;tell('chosen-source','Selected artwork will be uploaded privately for review when you submit.');};
+$('sell-form').onsubmit=async event=>{
+  event.preventDefault();if(!user)return;
+  const button=$('design-submit');button.disabled=true;
+  let originalPath=null,previewPath=null,inserted=false;
+  try{
+    if(!$('ownership').checked)throw Error('Please confirm that you own or can license this artwork.');
+    const amount=Number($('design-price').value);
+    if(!Number.isFinite(amount)||amount<0||amount>10000)throw Error('Enter a price from $0 to $10,000.');
+    const priceCents=Math.round(amount*100),kind=$('design-kind').value;
+    let file=$('design-image').files[0];
+    if(skinFromLocal){
+      const saved=JSON.parse(localStorage.getItem('vf-appearance-v1')||'{}');
+      if(!saved.image||!saved.image.startsWith('data:image/'))throw Error('No personal photo skin found.');
+      const response=await fetch(saved.image);const blob=await response.blob();
+      file=new File([blob],'my-vf-skin.'+(blob.type==='image/webp'?'webp':'jpg'),{type:blob.type});
+    }
+    if(!file)throw Error('Select an image, or use your current custom skin artwork.');
+    tell('seller-status','Preparing and watermarking preview…');
+    const {original,thumb}=await prepareDesign(file,kind);
+    const id=crypto.randomUUID(),ext=original.type==='image/webp'?'webp':'jpg';
+    const previewExt=thumb.type==='image/webp'?'webp':'jpg';
+    originalPath=user.id+'/'+id+'.'+ext;previewPath=user.id+'/'+id+'.'+previewExt;
+    tell('seller-status','Uploading the private original…');
+    const {error:up1}=await s.storage.from(ORIGINALS).upload(originalPath,original,{contentType:original.type,upsert:false});
+    if(up1)throw up1;
+    tell('seller-status','Uploading the protected marketplace preview…');
+    const {error:up2}=await s.storage.from(PREVIEWS).upload(previewPath,thumb,{contentType:thumb.type,upsert:false});
+    if(up2)throw up2;
+    const {error:listingError}=await s.from('marketplace_artworks').insert({
+      owner_id:user.id,kind,title:$('design-title').value.trim(),description:$('design-description').value.trim(),
+      price_cents:priceCents,asset_path:originalPath,preview_path:previewPath,status:'pending',
+      original_rights_confirmed:true,license_kind:'personal_vf_display'
+    });
+    if(listingError)throw listingError;
+    inserted=true;tell('seller-status','Submitted for review! You retain copyright. No sales or charges have occurred.');
+    $('sell-form').reset();skinFromLocal=false;
+    await loadMyDesigns();
+  }catch(e){tell('seller-status','Design not submitted: '+e.message);}
+  finally{
+    if(!inserted){
+      if(previewPath)await s.storage.from(PREVIEWS).remove([previewPath]).catch(()=>{});
+      if(originalPath)await s.storage.from(ORIGINALS).remove([originalPath]).catch(()=>{});
+    }
+    button.disabled=false;
+  }
+};
+async function init(){
+  await loadCatalog();
+  const {data:{user:found}}=await s.auth.getUser();user=found||null;
+  if(user){$('sell-form').hidden=false;tell('sign-in-note','Signed in as a creator. Your design will stay in review until approved.');await loadMyDesigns();}
+  else tell('sign-in-note','To submit or sell a design, sign in through the Creator Studio first.');
+}
+await init();
+</script></body></html>
