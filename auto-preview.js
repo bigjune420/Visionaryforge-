@@ -1,0 +1,120 @@
+/* V.F: a single 10-second, muted preview at a time.
+   A preview never starts until its card has remained prominently visible.
+   Once played, it does not automatically restart after scrolling away. */
+(() => {
+  const DELAY_MS = 10000;
+  const MIN_VISIBLE = 0.65;
+  const entries = new Map();
+  let observer = null;
+  let focused = null;
+  let timer = null;
+  let generation = 0;
+
+  function stop(entry, unload = false) {
+    if (!entry) return;
+    if (!entry.media.paused) entry.media.pause();
+    if (unload) {
+      entry.media.removeAttribute('src');
+      entry.media.load();
+      if (entry.objectUrl) URL.revokeObjectURL(entry.objectUrl);
+      entry.objectUrl = null;
+      entry.stage.classList.remove('previewing');
+    }
+  }
+
+  function choose(next) {
+    if (next === focused) return;
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    ++generation; // Invalidate any previous in-flight signed URL request.
+    stop(focused);
+    focused = next;
+    if (next && !next.attempted && !document.hidden) {
+      const requestId = generation;
+      timer = setTimeout(() => begin(next, requestId), DELAY_MS);
+    }
+  }
+
+  function pick() {
+    if (document.hidden) return choose(null);
+    const visible = Array.from(entries.values()).filter(e => e.ratio >= MIN_VISIBLE && e.stage.isConnected);
+    visible.sort((a, b) => b.ratio - a.ratio || a.order - b.order);
+    choose(visible[0] || null);
+  }
+
+  async function begin(entry, requestId) {
+    timer = null;
+    if (requestId !== generation || focused !== entry || document.hidden ||
+        !entry.stage.isConnected || entry.ratio < MIN_VISIBLE) return;
+    entry.attempted = true; // Autoplay once only; manual Play always remains available.
+    try {
+      const url = await entry.getUrl();
+      if (requestId !== generation || focused !== entry || document.hidden ||
+          !entry.stage.isConnected || entry.ratio < MIN_VISIBLE) {
+        if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
+        return;
+      }
+      entry.objectUrl = url.startsWith('blob:') ? url : null;
+      entry.media.muted = true;
+      entry.media.defaultMuted = true;
+      entry.media.playsInline = true;
+      entry.media.setAttribute('muted', '');
+      entry.media.setAttribute('playsinline', '');
+      entry.media.src = url;
+      entry.media.hidden = false;
+      entry.media.load();
+      await entry.media.play(); // Muted inline autoplay is allowed by most mobile browsers.
+      entry.stage.classList.add('previewing');
+      entry.hint.textContent = 'Muted preview · Play for sound';
+    } catch (error) {
+      stop(entry, true);
+      entry.media.hidden = true;
+      entry.hint.textContent = 'Preview unavailable · Tap Play';
+    }
+  }
+
+  function ensureObserver() {
+    if (observer || typeof IntersectionObserver === 'undefined') return;
+    observer = new IntersectionObserver(changes => {
+      for (const item of changes) {
+        const entry = entries.get(item.target);
+        if (entry) entry.ratio = item.intersectionRatio;
+      }
+      pick();
+    }, { threshold: [0, 0.25, 0.5, 0.65, 0.75, 1] });
+  }
+
+  function watch(stage, media, hint, getUrl) {
+    if (!stage || !media || !hint || typeof getUrl !== 'function') return;
+    ensureObserver();
+    if (!observer) return; // Fall back to manual Play where IntersectionObserver is unavailable.
+    const entry = { stage, media, hint, getUrl, ratio: 0, attempted: false,
+      objectUrl: null, order: entries.size };
+    entries.set(stage, entry);
+    observer.observe(stage);
+  }
+
+  function clear(container) {
+    for (const [stage, entry] of entries) {
+      if (!container.contains(stage)) continue;
+      if (focused === entry) choose(null);
+      observer?.unobserve(stage);
+      stop(entry, true);
+      entries.delete(stage);
+    }
+    pick();
+  }
+
+  function cancel() {
+    choose(null); // Explicit manual Play cancels pending muted previews.
+  }
+
+  document.addEventListener('visibilitychange', pick);
+  window.addEventListener('pagehide', () => choose(null));
+  window.addEventListener('scroll', pick, { passive: true });
+  window.addEventListener('resize', pick, { passive: true });
+
+  window.VFAutoPreview = { watch, clear, cancel };
+})();
