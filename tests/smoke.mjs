@@ -14,6 +14,10 @@ const monetizeSchema = file('monetization-schema.sql');
 const privateVideoSchema = file('private-video-schema.sql');
 const review = file('review.html');
 const publishingSchema = file('public-publishing-schema.sql');
+const channelsSchema = file('channels-thumbnails-schema.sql');
+const premiumStyles = file('premium.css');
+const studioStyles = file('creator-studio.css');
+const channel = file('channel.html');
 
 assert.match(home, /href="account\.html"/);
 assert.match(home, /indexedDB\.open\('visionaryforge'/);
@@ -234,5 +238,39 @@ assert.equal(previewTimers.size,0,'Full playback is never interrupted by autopla
 fullVideo.paused=true;
 controller.clear({contains:stage=>stage===stage1||stage===stage2});
 assert.equal(previewTimers.size,0,'Removing feed cards cleans up preview timers');
+
+
+// Cinematic channel, real thumbnail and public discovery feature checks.
+assert.ok(home.includes('href="premium.css"') && home.includes('id="public-filters"'),'Premium public Discover layout exists');
+assert.ok(home.includes('select(\'id,owner_id,title,storage_path,thumbnail_path,category,created_at\')'),'Public listing loads category and thumbnail data');
+assert.ok(home.includes("createSignedUrl(video.thumbnail_path,600)"),'Approved thumbnails use short-lived image links');
+assert.ok(home.includes("creatorLink.href='channel.html?id='"),'Video creator names link to their channel');
+assert.ok(home.includes('filterPublicGrid()'),'Public category and search filter is wired');
+assert.ok(home.includes("window.VFAutoPreview?.watch(stage,inlineVideo"),'4-second auto preview stays connected');
+assert.ok(home.includes("window.VFAutoPreview?.cancel()"),'Manual playback still cancels preview');
+assert.ok(account.includes('href="creator-studio.css"'),'Creator Studio uses premium styling');
+assert.ok(account.includes('id="bio" maxlength="280"'),'Creators have an editable bio');
+assert.ok(account.includes('id="public-channel-link"'),'Creator Studio links to the public channel');
+assert.ok(account.includes('id="upload-category"'),'Creator upload includes category');
+assert.ok(account.includes("const THUMBNAIL_BUCKET='creator-thumbnails'"),'Creator uploads use private thumbnail storage');
+assert.ok(account.includes('canvas.toBlob(resolve'), 'Thumbnails are compressed in browser');
+assert.ok(account.includes("update({thumbnail_path:path})"),'Creator thumbnail path is saved to database');
+assert.ok(channel.includes('href="premium.css"'),'Public channel has premium styling');
+assert.ok(channel.includes("eq('status','approved')"),'Creator channel filters approved video IDs');
+assert.ok(channel.includes("eq('owner_id',channelId)"),'Creator channel shows only that creator');
+assert.ok(channel.includes("select('display_name,bio')"),'Creator profile bio is shown');
+assert.ok(channel.includes('createSignedUrl(video.thumbnail_path,600)'), 'Creator channel reads approved signed thumbnails');
+assert.ok(channel.includes('window.VFAutoPreview?.watch(stage,preview'),'Creator channel retains muted auto-preview');
+const channelModule = channel.match(/<script type="module">([\s\S]*?)<\/script>/);
+assert.ok(channelModule,'Creator channel module is present');
+new AsyncFunction(channelModule[1].replace(/^import .*$/gm,''));
+assert.ok(premiumStyles.includes('@media(max-width:650px)'), 'Premium mobile layout exists');
+assert.ok(studioStyles.includes('.creator-thumbnail'), 'Creator thumbnail upload preview is styled');
+assert.match(channelsSchema,/creator_uploads_thumbnail_owner_folder/);
+assert.match(channelsSchema,/creator_uploads_category_allowed/);
+assert.match(channelsSchema,/for update to authenticated/);
+assert.match(channelsSchema,/create policy "Approved video thumbnails are discoverable"/);
+assert.match(channelsSchema,/bucket_id='creator-thumbnails'/);
+assert.match(channelsSchema,/p\.status='approved'/);
 
 console.log('Static smoke checks passed. Live auth, email and isolation still require a staging test.');
