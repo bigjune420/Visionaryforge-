@@ -54,3 +54,37 @@ footer{border-top:1px solid #383a4a;background:#090d17;font-size:13px;color:#aaa
 @media(max-width:650px){header{padding:12px 14px;gap:8px}.brand{min-width:63px;height:43px;padding:4px 7px}.brand-mark{font-size:27px}header input{order:4;flex-basis:100%;max-width:none}header a:not(.brand){font-size:13px}.studio-link{padding:9px 11px;font-size:12px}header button{padding:8px 10px;font-size:13px}.hero{min-height:280px}.grid{grid-template-columns:repeat(1,minmax(0,1fr));gap:20px}.public-item,.tile{padding:10px}.public-item h3,.tile h3{font-size:19px}.public-stage:before{font-size:55px}}
 @media(min-width:651px) and (max-width:920px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* Marketplace launch campaign, visual-first but without misleading live-sales claims. */
+#vf-market-promo{
+  display:grid;grid-template-columns:minmax(0,1.35fr) minmax(190px,.65fr);align-items:center;
+  gap:22px;margin:27px 0 16px;padding:clamp(22px,4vw,43px);
+  border:1px solid color-mix(in srgb,var(--vf-theme-accent) 55%,#4c5574);
+  border-radius:19px;overflow:hidden;
+  background:linear-gradient(110deg,
+    color-mix(in srgb,var(--vf-theme-bg) 65%,#392755),
+    color-mix(in srgb,var(--vf-theme-bg) 77%,#12506b));
+  box-shadow:0 17px 40px #0005;
+}
+#vf-market-promo .vf-market-kicker{font-size:11px;color:#fbd4a8;letter-spacing:.2em;font-weight:800}
+#vf-market-promo h2{font-size:clamp(27px,4vw,44px);line-height:1.13;letter-spacing:-.04em;margin:12px 0}
+#vf-market-promo p{color:#ece4f9;font-size:16px;max-width:660px;line-height:1.55}
+#vf-market-promo a{
+  display:inline-flex;align-items:center;text-decoration:none;
+  padding:12px 17px;border-radius:11px;color:#fff!important;
+  background:color-mix(in srgb,var(--vf-theme-accent) 42%,#342e59);
+  border:1px solid var(--vf-theme-accent);font-weight:800;margin-top:10px;
+}
+#vf-market-promo .vf-market-promo-art{
+  display:grid;place-content:center;gap:10px;text-align:center;
+  aspect-ratio:1.4;transform:rotate(-7deg);
+  background:radial-gradient(circle at 60% 25%,#ffffff44,transparent 45%),
+    linear-gradient(128deg,#344e89,#603a85,#b1775b);
+  border:1px solid #ffffff75;border-radius:23px;box-shadow:0 14px 35px #0009;
+}
+#vf-market-promo .vf-market-promo-art span{font:bold italic clamp(54px,8vw,108px) Georgia,serif;color:#f8edff;text-shadow:0 5px 20px #20152b}
+#vf-market-promo .vf-market-promo-art small{letter-spacing:.13em;color:white;font-size:10px}
+@media(max-width:700px){
+  #vf-market-promo{grid-template-columns:1fr}
+  #vf-market-promo .vf-market-promo-art{aspect-ratio:2.2;transform:none}
+}
