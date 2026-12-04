@@ -19,11 +19,23 @@ Visionaryforge is an early **static-site prototype**, not a deployed streaming s
 - Supabase reported no current security-advisor lints.
 - Browser sign-in, email delivery, two-account isolation, and hosting are **not yet end-to-end tested**.
 
+## Staging hosting
+
+A separate Netlify staging site has been created (not deployed yet):
+https://app.netlify.com/projects/visionaryforge-staging
+
+To link the correct branch without changing production:
+- In Netlify staging project's **Project configuration > Build & deploy > Continuous deployment**, connect GitHub repository `bigjune420/Visionaryforge-`.
+- Use branch `chatgpt/connect-supabase-2026-12-04` as the deploy branch **for staging only**.
+- Publish directory: repository root `.`; build command: none. The root `netlify.toml` already configures this.
+- In Supabase **Authentication > URL Configuration**, add `https://visionaryforge-staging.netlify.app/account.html` as an allowed redirect. Set Site URL to your eventual production URL only when ready.
+- Staging is a test environment. Do not invite real users yet.
+
 ## Deployment and manual acceptance test
 
-1. Deploy the repository as a static site (e.g. Cloudflare Pages). No build command is required; serve the repository root.
-2. Set the deployed site URL in Supabase Authentication URL Configuration, and include the site's callback paths as allowed redirect URLs. Keep email confirmation enabled.
-3. Visit `account.html`. Create an account, confirm the registration email, and sign in.
+1. Deploy the connected staging branch as a static site. No build command is required; serve the repository root.
+2. Add the deployed staging account URL to Supabase Authentication allowed redirect URLs. Keep email confirmation enabled; do not replace the production Site URL if it is already in use.
+3. Visit `account.html`. Create an account, confirm the registration email, and sign in. Also test forgot-password email and changing the password.
 4. Save a creator display name and create/delete a draft.
 5. Sign out. Test with a different account. Confirm account B cannot read, update, or delete account A's drafts.
 6. Recheck Supabase security advisors and browser errors before opening public registration.
