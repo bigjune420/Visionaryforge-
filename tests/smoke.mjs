@@ -88,4 +88,15 @@ const reviewModule=review.match(/<script type="module">([\s\S]*?)<\/script>/);
 assert.ok(reviewModule,'Reviewer module exists');
 new AsyncFunction(reviewModule[1].replace(/^import .*$/gm, ''));
 
+
+// Single-player behavior regressions: stop removed local clips and competing streams.
+assert.ok(home.includes("document.addEventListener('play',event=>"), 'Homepage catches all video play events');
+assert.ok(home.includes("document.querySelectorAll('video,audio')"), 'Homepage checks all media players');
+assert.ok(home.includes("if(other!==current&&!other.paused)other.pause()"), 'Playing one video pauses the rest');
+assert.ok(home.includes("previous.pause();previous.removeAttribute('src');previous.load()"), 'Detached local player is stopped before replacement');
+assert.ok(home.includes("playing.pause();playing.removeAttribute('src');playing.load()"), 'Old public player is stopped before replacement');
+assert.ok(home.includes("requestId!==latestPublicPlayRequest"), 'Earlier slow playback requests cannot overtake later selections');
+assert.ok(review.includes("document.addEventListener('play',event=>"), 'Review clips cannot play over one another');
+assert.ok(review.includes("pendingEl.querySelectorAll('video').forEach(video=>video.pause())"), 'Re-rendering review queue stops old previews');
+
 console.log('Static smoke checks passed. Live auth, email and isolation still require a staging test.');
