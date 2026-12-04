@@ -2,6 +2,7 @@
 // These tests do not prove live Supabase authentication or database isolation.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 
 const file = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const account = file('account.html');
@@ -89,14 +90,53 @@ assert.ok(reviewModule,'Reviewer module exists');
 new AsyncFunction(reviewModule[1].replace(/^import .*$/gm, ''));
 
 
-// Single-player behavior regressions: stop removed local clips and competing streams.
-assert.ok(home.includes("document.addEventListener('play',event=>"), 'Homepage catches all video play events');
-assert.ok(home.includes("document.querySelectorAll('video,audio')"), 'Homepage checks all media players');
-assert.ok(home.includes("if(other!==current&&!other.paused)other.pause()"), 'Playing one video pauses the rest');
-assert.ok(home.includes("previous.pause();previous.removeAttribute('src');previous.load()"), 'Detached local player is stopped before replacement');
-assert.ok(home.includes("playing.pause();playing.removeAttribute('src');playing.load()"), 'Old public player is stopped before replacement');
-assert.ok(home.includes("requestId!==latestPublicPlayRequest"), 'Earlier slow playback requests cannot overtake later selections');
-assert.ok(review.includes("document.addEventListener('play',event=>"), 'Review clips cannot play over one another');
-assert.ok(review.includes("pendingEl.querySelectorAll('video').forEach(video=>video.pause())"), 'Re-rendering review queue stops old previews');
+// Single-player and scroll-away behavior regression tests.
+const guard=file('playback-guard.js');
+for(const [label,page] of [['home',home],['account',account],['review',review]]){
+  assert.ok(page.includes('<script src="playback-guard.js"></script>'),
+    label+' includes shared playback guard');
+}
+assert.match(guard, /window\.addEventListener\('scroll', pauseOffscreenVideos/);
+assert.match(guard, /MIN_VISIBLE_FRACTION = 0\.5/);
+assert.ok(home.includes("previous.pause();previous.removeAttribute('src');previous.load()"),'Old local video is stopped');
+assert.ok(home.includes("playing.pause();playing.removeAttribute('src');playing.load()"),'Old public video is stopped');
+assert.ok(home.includes("requestId!==latestPublicPlayRequest"),'Overlapping URL requests are ignored');
+assert.ok(review.includes("pendingEl.querySelectorAll('video').forEach(video=>video.pause())"),'Re-rendering review queue stops its players');
+
+// Execute the actual shared guard with mock DOM and window to verify its behavior.
+class TestMedia {
+  constructor(rect) { this.rect=rect; this.paused=true; this.pauses=0; }
+  getBoundingClientRect(){return this.rect;}
+  pause(){this.paused=true;this.pauses++;}
+}
+const rect=(top,bottom)=>({top,bottom,left:0,right:400,width:400,height:300});
+const videoA=new TestMedia(rect(50,350)),videoB=new TestMedia(rect(75,375));
+const documentListeners=new Map(),windowListeners=new Map();
+const fakeDocument={
+  documentElement:{clientWidth:400},hidden:false,
+  addEventListener:(name,fn)=>documentListeners.set(name,fn),
+  querySelectorAll:(selector)=>selector==='video'||selector==='video,audio'?[videoA,videoB]:[]
+};
+const fakeWindow={
+  innerWidth:400,innerHeight:600,
+  addEventListener:(name,fn)=>windowListeners.set(name,fn)
+};
+runInNewContext(guard,{window:fakeWindow,document:fakeDocument,HTMLMediaElement:TestMedia});
+videoA.paused=false;videoB.paused=false;
+documentListeners.get('play')({target:videoB});
+assert.equal(videoA.paused,true,'Playing second video pauses first');
+videoB.paused=false;videoB.rect=rect(-140,160); // 160 / 300 = 53% visible
+windowListeners.get('scroll')();
+assert.equal(videoB.paused,false,'Video stays playing while most is in view');
+videoB.rect=rect(-180,120); // 120 / 300 = 40% visible
+windowListeners.get('scroll')();
+assert.equal(videoB.paused,true,'Video auto-pauses when mostly off screen');
+videoB.rect=rect(10,310);
+windowListeners.get('scroll')();
+assert.equal(videoB.paused,true,'Scrolling back never auto-resumes a paused video');
+videoB.paused=false;
+fakeDocument.hidden=true;
+documentListeners.get('visibilitychange')();
+assert.equal(videoB.paused,true,'Switching apps pauses playback');
 
 console.log('Static smoke checks passed. Live auth, email and isolation still require a staging test.');
