@@ -430,6 +430,13 @@ assert.ok(marketplace.includes("item.price_cents===0?'Use '"), 'Paid items canno
 assert.ok(marketplace.includes('button.disabled=item.price_cents>0'), 'Paid checkout button is intentionally disabled');
 assert.ok(marketplace.includes("VFApplyMarketplaceAsset(item.kind,blob)"), 'Free skin/banner purchase path applies locally');
 assert.ok(marketplace.includes('id="ownership" required'), 'Creators must assert upload rights before listing');
+assert.ok(marketplace.includes('id="make-banner"'), 'In-app banner maker action is available');
+assert.ok(marketplace.includes('id="banner-maker-text"'), 'Creators can enter unique banner text');
+assert.ok(marketplace.includes("ctx.createLinearGradient(0,0,w,h)"), 'Banner maker uses user-selected gradient');
+assert.ok(marketplace.includes("ctx.fillText(headline,w/2,h/2"), 'Banner maker renders the creator headline');
+assert.ok(marketplace.includes("generatedBannerFile=new File([blob]"), 'Generated banner is submit-ready without other graphics apps');
+assert.ok(marketplace.includes("generatedBannerFile||$('design-image').files[0]"), 'Creator can select a generated or uploaded image');
+
 assert.ok(marketplace.includes('p.fillText(\'V.F PREVIEW\''), 'Marketplace previews include a visible watermark');
 assert.ok(marketplace.includes(".upload(originalPath,original"), 'Original assets uploaded to private source bucket');
 assert.ok(marketplace.includes(".upload(previewPath,thumb"), 'Separate watermarked preview uploaded');
