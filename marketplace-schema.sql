@@ -1,0 +1,129 @@
+-- V.F Marketplace pilot: skins and banners; creator keeps copyright.
+-- Prices are catalog intent only. There is NO browser checkout or payout permission.
+create table public.marketplace_artworks (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null check (kind in ('skin','banner')),
+  title text not null check (char_length(trim(title)) between 3 and 90),
+  description text not null default '' check (char_length(description)<=600),
+  price_cents integer not null check (price_cents between 0 and 1000000),
+  asset_path text not null unique,
+  preview_path text not null unique,
+  status text not null default 'pending' check (status in ('pending','approved','rejected','retired')),
+  original_rights_confirmed boolean not null check (original_rights_confirmed),
+  license_kind text not null default 'personal_vf_display'
+    check (license_kind='personal_vf_display'),
+  requested_at timestamptz not null default now(),
+  reviewed_at timestamptz,
+  reviewed_by uuid references auth.users(id),
+  constraint marketplace_asset_owner_path check (split_part(asset_path,'/',1)=owner_id::text),
+  constraint marketplace_preview_owner_path check (split_part(preview_path,'/',1)=owner_id::text)
+);
+create index marketplace_public_feed on public.marketplace_artworks(status,requested_at desc);
+create index marketplace_owner_feed on public.marketplace_artworks(owner_id,requested_at desc);
+alter table public.marketplace_artworks enable row level security;
+revoke all on public.marketplace_artworks from anon,authenticated;
+grant select on public.marketplace_artworks to anon,authenticated;
+grant insert(id,owner_id,kind,title,description,price_cents,asset_path,preview_path,
+    status,original_rights_confirmed,license_kind)
+  on public.marketplace_artworks to authenticated;
+grant update(status) on public.marketplace_artworks to authenticated;
+
+create policy "Marketplace displays approved designs and owner review history"
+ on public.marketplace_artworks for select to anon,authenticated
+ using (
+   status='approved'
+   or (owner_id=(select auth.uid()))
+   or exists(select 1 from public.platform_reviewers r where r.user_id=(select auth.uid()))
+ );
+create policy "Creator submits only their own original designs for review"
+ on public.marketplace_artworks for insert to authenticated
+ with check (
+  owner_id=(select auth.uid()) and status='pending'
+  and reviewed_at is null and reviewed_by is null
+  and original_rights_confirmed=true
+ );
+create policy "Reviewer exclusively decides marketplace publication"
+ on public.marketplace_artworks for update to authenticated
+ using(exists(select 1 from public.platform_reviewers r where r.user_id=(select auth.uid())))
+ with check(status in ('approved','rejected')
+   and exists(select 1 from public.platform_reviewers r where r.user_id=(select auth.uid())));
+
+create or replace function app_private.audit_marketplace_review()
+returns trigger language plpgsql set search_path='' as $$
+begin
+ if new.status is distinct from old.status then
+   if new.status in ('approved','rejected') then
+     new.reviewed_by=(select auth.uid()); new.reviewed_at=now();
+   end if;
+ end if;
+ return new;
+end $$;
+revoke all on function app_private.audit_marketplace_review() from public,anon,authenticated;
+create trigger marketplace_review_audit before update of status
+ on public.marketplace_artworks for each row
+ execute function app_private.audit_marketplace_review();
+
+create function public.retire_my_marketplace_artwork(p_artwork_id uuid)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare n integer;
+begin
+ if (select auth.uid()) is null then raise exception 'Sign in required'; end if;
+ update public.marketplace_artworks
+ set status='retired'
+ where id=p_artwork_id and owner_id=(select auth.uid())
+ and status in ('pending','approved','rejected');
+ get diagnostics n=row_count;
+ return n=1;
+end $$;
+revoke all on function public.retire_my_marketplace_artwork(uuid) from public,anon;
+grant execute on function public.retire_my_marketplace_artwork(uuid) to authenticated;
+
+insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
+values
+ ('vf-marketplace-originals','vf-marketplace-originals',false,4194304,array['image/webp','image/png','image/jpeg']),
+ ('vf-marketplace-previews','vf-marketplace-previews',false,1048576,array['image/webp','image/png','image/jpeg'])
+on conflict(id) do nothing;
+
+create policy "Creator may upload own marketplace originals"
+ on storage.objects for insert to authenticated
+ with check(bucket_id='vf-marketplace-originals'
+   and (storage.foldername(name))[1]=(select auth.uid())::text
+   and storage.extension(name) in ('webp','jpg','jpeg','png'));
+create policy "Creator may upload own marketplace previews"
+ on storage.objects for insert to authenticated
+ with check(bucket_id='vf-marketplace-previews'
+   and (storage.foldername(name))[1]=(select auth.uid())::text
+   and storage.extension(name) in ('webp','jpg','jpeg','png'));
+create policy "Creator and reviewers view original assets"
+ on storage.objects for select to authenticated
+ using(bucket_id='vf-marketplace-originals'
+   and ((storage.foldername(name))[1]=(select auth.uid())::text
+      or exists(select 1 from public.platform_reviewers r where r.user_id=(select auth.uid()))));
+create policy "Free approved originals may be applied by visitors"
+ on storage.objects for select to anon,authenticated
+ using(bucket_id='vf-marketplace-originals' and exists(
+   select 1 from public.marketplace_artworks m
+   where m.asset_path=name and m.price_cents=0 and m.status='approved'));
+create policy "Design previews are public only after review"
+ on storage.objects for select to anon,authenticated
+ using(bucket_id='vf-marketplace-previews' and exists(
+   select 1 from public.marketplace_artworks m
+   where m.preview_path=name and m.status='approved'));
+create policy "Creators and reviewers can inspect design previews"
+ on storage.objects for select to authenticated
+ using(bucket_id='vf-marketplace-previews'
+   and ((storage.foldername(name))[1]=(select auth.uid())::text
+      or exists(select 1 from public.platform_reviewers r where r.user_id=(select auth.uid()))));
+create policy "Creator cleans up unlisted original asset"
+ on storage.objects for delete to authenticated
+ using(bucket_id='vf-marketplace-originals'
+   and (storage.foldername(name))[1]=(select auth.uid())::text
+   and not exists (select 1 from public.marketplace_artworks m
+      where m.asset_path=name and m.status='approved'));
+create policy "Creator cleans up unlisted preview asset"
+ on storage.objects for delete to authenticated
+ using(bucket_id='vf-marketplace-previews'
+   and (storage.foldername(name))[1]=(select auth.uid())::text
+   and not exists (select 1 from public.marketplace_artworks m
+      where m.preview_path=name and m.status='approved'));
