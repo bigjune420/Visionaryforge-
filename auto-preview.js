@@ -1,8 +1,8 @@
-/* V.F: a single 10-second, muted preview at a time.
+/* V.F: a single 4-second, muted preview at a time.
    A preview never starts until its card has remained prominently visible.
    Once played, it does not automatically restart after scrolling away. */
 (() => {
-  const DELAY_MS = 10000;
+  const DELAY_MS = 4000;
   const MIN_VISIBLE = 0.65;
   const entries = new Map();
   let observer = null;
