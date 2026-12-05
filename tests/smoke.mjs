@@ -282,7 +282,7 @@ assert.match(channelsSchema,/p\.status='approved'/);
 // Customer appearance settings: accessible, persistent and scoped to their device.
 for (const [label, page] of [['Discover',home],['Account',account],['Channel',channel],['Earnings',earnings],['Review',review]]) {
   assert.ok(page.includes('href="appearance.css"'), label+' loads appearance styles');
-  assert.ok(page.includes('defer src="appearance.js"'), label+' loads the shared appearance picker');
+  assert.ok(/defer\s+src="appearance\.js(?:\?[^"]*)?"/.test(page), label+' loads shared appearance settings');
 }
 new Function(appearanceScript); // Parse theme JS without executing browser UI.
 assert.match(appearanceScript,/STORAGE_KEY = 'vf-appearance-v1'/);
