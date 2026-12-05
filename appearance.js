@@ -504,6 +504,64 @@
     document.addEventListener('DOMContentLoaded', buildPanel, { once: true });
   } else { buildPanel(); }
 
+  // Ambient mode: local artwork only; never request a marketplace original.
+  function initAmbient() {
+    const home = /(?:^|\/)(?:index\.html)?$/.test(location.pathname);
+    const studio = /(?:^|\/)earnings\.html$/.test(location.pathname);
+    const key = 'vf-ambient-v1';
+    const delays = [30,60,180,300,600];
+    function settings() {
+      let v={}; try { v=JSON.parse(localStorage.getItem(key)||'{}')||{}; } catch {}
+      return {enabled:v.enabled!==false,delay:delays.includes(v.delay)?v.delay:60,fit:v.fit==='cover'?'cover':'contain'};
+    }
+    if(studio){
+      const reset=document.getElementById('vf-reset-appearance');
+      if(!reset)return;
+      const section=document.createElement('fieldset');
+      section.innerHTML='<legend>VF Ambient Mode</legend><label><input type="checkbox" id="vf-ambient-enabled"> Enable ambient mode</label><label>Idle time <select id="vf-ambient-delay"><option value="30">30 seconds</option><option value="60">1 minute</option><option value="180">3 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option></select></label><label>Photo display <select id="vf-ambient-fit"><option value="contain">Show entire photo</option><option value="cover">Fill screen</option></select></label>';
+      reset.parentElement.before(section);
+      const e=section.querySelector('#vf-ambient-enabled'),d=section.querySelector('#vf-ambient-delay'),f=section.querySelector('#vf-ambient-fit');
+      const v=settings();e.checked=v.enabled;d.value=String(v.delay);f.value=v.fit;
+      section.addEventListener('change',()=>{try{localStorage.setItem(key,JSON.stringify({enabled:e.checked,delay:Number(d.value),fit:f.value}));notice('Ambient settings saved.');}catch{notice('Ambient settings could not be saved.');}});
+    }
+    if(!home)return;
+    let last=Date.now(), overlay=null, previousFocus=null;
+    function wake(){
+      last=Date.now();
+      if(!overlay)return;
+      overlay.remove();overlay=null;
+      if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
+    }
+    function busy(){
+      return document.hidden || document.fullscreenElement || document.pictureInPictureElement ||
+        document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]:not([hidden]), input:focus, textarea:focus, select:focus, [contenteditable="true"]:focus') ||
+        Array.from(document.querySelectorAll('video,audio')).some(m=>!m.paused&&!m.ended);
+    }
+    function tick(){
+      const v=settings();
+      if(!v.enabled||!validImage(state.image)||busy()){wake();return;}
+      if(overlay||Date.now()-last<v.delay*1000)return;
+      previousFocus=document.activeElement;
+      overlay=document.createElement('div');
+      overlay.setAttribute('role','button');overlay.setAttribute('aria-label','Exit ambient mode');overlay.tabIndex=0;
+      Object.assign(overlay.style,{position:'fixed',inset:'0',zIndex:'2147483647',backgroundColor:'#000',backgroundImage:'url("'+state.image+'")',backgroundSize:v.fit,backgroundPosition:'center',backgroundRepeat:'no-repeat',touchAction:'none',cursor:'pointer'});
+      document.body.append(overlay);overlay.focus({preventScroll:true});
+      if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)overlay.animate([{opacity:0},{opacity:1}],{duration:500,fill:'both'});
+    }
+    for(const type of ['pointerdown','pointermove','touchstart','keydown','wheel','click']){
+      document.addEventListener(type,event=>{
+        if(overlay){event.preventDefault();event.stopImmediatePropagation();wake();}
+        else last=Date.now();
+      },{capture:true,passive:false});
+    }
+    document.addEventListener('visibilitychange',wake);
+    document.addEventListener('play',wake,true);
+    window.addEventListener('storage',wake);
+    window.setInterval(tick,1000);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initAmbient,{once:true});
+  else initAmbient();
+
   // Apply an approved free marketplace asset after the visitor explicitly chooses it.
   // The catalog decides which originals may be fetched; paid images remain restricted.
   window.VFApplyMarketplaceAsset=async (kind,blob)=>{
