@@ -287,6 +287,12 @@
     } finally { URL.revokeObjectURL(objectUrl); }
   }
 
+  const controlKey='vf-video-controls-v1';
+  const controlDefaults={font:'default',color:'#ffffff',bg:'#17121d',opacity:80,shape:'pill',weight:'700'};
+  const controlFonts={default:'system-ui,sans-serif',bold:'Impact,Arial Black,sans-serif',valentine:'Brush Script MT, cursive',elegant:'Georgia,serif',retro:'Courier New,monospace'};
+  function readControls(){try{return {...controlDefaults,...JSON.parse(localStorage.getItem(controlKey)||'{}')}}catch{return {...controlDefaults}}}
+  function applyControls(v=readControls()){const root=document.documentElement.style;root.setProperty('--vf-control-font',controlFonts[v.font]||controlFonts.default);root.setProperty('--vf-control-color',/^#[0-9a-f]{6}$/i.test(v.color)?v.color:controlDefaults.color);root.setProperty('--vf-control-bg',/^#[0-9a-f]{6}$/i.test(v.bg)?v.bg:controlDefaults.bg);root.setProperty('--vf-control-opacity',Math.max(30,Math.min(100,Number(v.opacity)||80))+'%');root.setProperty('--vf-control-radius',({pill:'24px',square:'4px',rounded:'12px'})[v.shape]||'24px');root.setProperty('--vf-control-weight',v.weight==='400'?'400':'700')}
+  applyControls();window.addEventListener('storage',e=>{if(e.key===controlKey)applyControls()});
   function buildPanel() {
     if (document.querySelector('[data-vf-personalize]')) return;
     const opener = document.createElement('button');
@@ -329,7 +335,7 @@
         </div>
         <button type="button" id="vf-match-card-colors">Match my color theme</button>
       </fieldset>
-      <label for="vf-font-picker">App-wide font</label>
+      <fieldset id="vf-control-settings"><legend>Video controls</legend><label>Button font <select data-control="font"><option value="default">Classic</option><option value="bold">Bold headline</option><option value="valentine">Valentine / romantic script</option><option value="elegant">Elegant serif</option><option value="retro">Retro</option></select></label><label>Font weight <select data-control="weight"><option value="700">Bold</option><option value="400">Regular</option></select></label><label>Text color <input type="color" data-control="color"></label><label>Button background <input type="color" data-control="bg"></label><label>Background opacity <input type="range" min="30" max="100" data-control="opacity"></label><label>Shape <select data-control="shape"><option value="pill">Pill</option><option value="rounded">Rounded</option><option value="square">Square</option></select></label><div class="vf-control-preview"><span>♥ Like</span> <span>＋ Subscribe</span> <span>↗ Share</span></div><button type="button" id="vf-control-reset">Reset video controls</button></fieldset><label for="vf-font-picker">App-wide font</label>
       <select id="vf-font-picker"></select>
       <div class="vf-sample"><strong>Beyond the ordinary.</strong><div>Make every moment yours ✦</div></div>
       <label for="vf-photo-mode">Photo-skin effect</label>
@@ -362,6 +368,7 @@
       document.getElementById('vf-center-customize')?.remove();
       return;
     }
+    const controlInputs=panel.querySelectorAll('[data-control]');let controls=readControls();function syncControls(){for(const input of controlInputs)input.value=controls[input.dataset.control];applyControls(controls)}function saveControls(){try{localStorage.setItem(controlKey,JSON.stringify(controls));notice('Video control style saved on this device.')}catch{notice('Style applied but could not be saved.')}}for(const input of controlInputs){input.oninput=()=>{controls[input.dataset.control]=input.value;applyControls(controls)};input.onchange=saveControls}panel.querySelector('#vf-control-reset').onclick=()=>{controls={...controlDefaults};syncControls();saveControls()};syncControls();
     fontSelect = panel.querySelector('#vf-font-picker');
     modeSelect = panel.querySelector('#vf-photo-mode');
     status = panel.querySelector('#vf-appearance-status');
