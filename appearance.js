@@ -530,7 +530,12 @@
     function wake(){
       last=Date.now();
       if(!overlay)return;
-      overlay.remove();overlay=null;
+      const leaving=overlay;overlay=null;
+      leaving.style.pointerEvents='none';
+      const opacity=getComputedStyle(leaving).opacity;
+      leaving.getAnimations().forEach(a=>a.cancel());
+      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){leaving.remove();}
+      else {const fade=leaving.animate([{opacity:Number(opacity)},{opacity:0}],{duration:1800,easing:'ease-in-out',fill:'forwards'});fade.finished.then(()=>leaving.remove(),()=>leaving.remove());}
       if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
     }
     function busy(){
@@ -547,7 +552,7 @@
       overlay.setAttribute('role','button');overlay.setAttribute('aria-label','Exit ambient mode');overlay.tabIndex=0;
       Object.assign(overlay.style,{position:'fixed',inset:'0',zIndex:'2147483647',backgroundColor:'#000',backgroundImage:'url("'+state.image+'")',backgroundSize:v.fit,backgroundPosition:'center',backgroundRepeat:'no-repeat',touchAction:'none',cursor:'pointer'});
       document.body.append(overlay);overlay.focus({preventScroll:true});
-      if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)overlay.animate([{opacity:0},{opacity:1}],{duration:500,fill:'both'});
+      if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)overlay.animate([{opacity:0},{opacity:1}],{duration:3000,easing:'ease-in-out',fill:'both'});
     }
     for(const type of ['pointerdown','pointermove','touchstart','keydown','wheel','click']){
       document.addEventListener(type,event=>{
