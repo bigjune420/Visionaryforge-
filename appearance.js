@@ -360,14 +360,14 @@
     const isStudio = /(?:^|\/)earnings\.html$/.test(location.pathname);
     const toolbar = document.getElementById('vf-bottom');
     if (isStudio) {
-      opener.style.setProperty('left','50%','important');
-      opener.style.setProperty('right','auto','important');
-      opener.style.setProperty('transform','translateX(-50%)','important');
-      opener.style.setProperty('bottom','calc(24px + env(safe-area-inset-bottom, 0px))','important');
-      opener.style.setProperty('z-index','9999','important');
-      opener.style.setProperty('display','flex','important');
-      opener.style.setProperty('visibility','visible','important');
-      document.body.append(opener,panel);
+      const dock=document.createElement('div');
+      dock.id='vf-studio-customize-dock';
+      Object.assign(dock.style,{display:'flex',justifyContent:'center',padding:'24px 16px calc(32px + env(safe-area-inset-bottom, 0px))'});
+      for(const [name,value] of Object.entries({position:'static',inset:'auto',transform:'none',margin:'0',display:'flex',visibility:'visible','z-index':'auto'})){
+        opener.style.setProperty(name,value,'important');
+      }
+      dock.append(opener);
+      document.body.append(dock,panel);
     } else {
       document.getElementById('vf-center-customize')?.remove();
       return;
