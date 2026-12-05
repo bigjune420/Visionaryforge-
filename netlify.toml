@@ -1,0 +1,17 @@
+# Static staging deployment for Visionaryforge
+# A deploy provider must be linked to GitHub before this site goes live.
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+[[headers]]
+  for = "/account.html"
+  [headers.values]
+    Cache-Control = "no-store"

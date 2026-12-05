@@ -1,0 +1,29 @@
+/* Creator Studio mobile polish, layered after its existing working styles. */
+body{background:radial-gradient(circle at 70% 3%,#4e32652e,transparent 38%),radial-gradient(circle at 2% 40%,#146a7f1a,transparent 35%),#0b101a;color:#f6f2ff;max-width:850px;padding:clamp(16px,4vw,35px)}
+h1{font-size:clamp(34px,6vw,49px);letter-spacing:-.04em;margin:26px 0}
+h2{font-size:clamp(25px,5vw,32px);letter-spacing:-.03em;margin:32px 0 14px}
+h3{font-size:22px}a{color:#d6bbff}
+#studio>p>a,#public-channel-link{display:inline-flex;text-decoration:none;border:1px solid #9c87c5;border-radius:12px;padding:12px 16px;background:#312543;font-weight:700;line-height:1.4}
+#public-channel-link{background:linear-gradient(100deg,#174f5d,#3b325e);border-color:#559aad;color:#e3faff}
+section{margin:22px 0}
+form{background:linear-gradient(130deg,#181e31,#161422);border:1px solid #403e62;border-radius:16px;padding:clamp(13px,3vw,23px);box-shadow:0 13px 30px #0004}
+input,textarea,select{box-sizing:border-box;font:inherit;width:100%;background:#222337;color:#fff;border:1px solid #55536f;border-radius:10px;padding:12px;margin:7px 0 14px}
+input[type=file]{padding:12px;max-width:100%}input::file-selector-button{border-radius:7px;background:#514474;color:#fff;border:0;padding:9px;margin-right:8px}
+textarea{resize:vertical;line-height:1.5}
+button{border:1px solid #9a82c44f;background:linear-gradient(120deg,#6947af,#514280);border-radius:10px;padding:12px 16px;min-height:44px;max-width:100%;cursor:pointer}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid #60d6d7;outline-offset:3px}
+label{display:block;font-weight:600;margin-top:8px}
+small{color:#c4c2d2}
+#uploads{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+#uploads li{border:1px solid #50516f;border-radius:17px;background:linear-gradient(150deg,#1d2539,#171828);padding:19px;line-height:1.7;overflow-wrap:anywhere;box-shadow:0 10px 25px #0003}
+#uploads li small{margin:0 8px;color:#e3d2fc;display:inline-block}
+#uploads li select{display:block;width:min(260px,100%);margin:10px 0}
+#uploads li button{font-size:14px;margin:7px 7px 4px 0}
+#uploads li input[type=file][hidden]{display:none}
+.creator-thumbnail{display:block;width:min(100%,410px);aspect-ratio:16/9;object-fit:cover;margin:0 0 13px;border-radius:12px;border:1px solid #6b678b}
+#private-player[hidden],#upload-meter[hidden]{display:none}
+#private-player{border-radius:12px;border:1px solid #665e86;margin:12px 0}
+#upload-status[data-kind]{position:relative;line-height:1.5}
+#drafts{padding:0 0 0 20px}
+@media(max-width:520px){#studio>p>a{max-width:100%;font-size:14px}#uploads li{padding:15px}form{padding:14px}}
