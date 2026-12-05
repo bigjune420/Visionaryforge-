@@ -364,6 +364,7 @@ const themeClasses=new Set(),themeProperties=new Map(),themeEvents=new Map();
 const themeDocument={
   readyState:'loading',
   documentElement:{
+    dataset:{},
     style:{setProperty:(name,value)=>themeProperties.set(name,value),
       removeProperty:name=>themeProperties.delete(name)},
     classList:{toggle:(name,flag)=>flag?themeClasses.add(name):themeClasses.delete(name),
@@ -392,7 +393,7 @@ const customThemeValues=new Map();
 const customStyle={setProperty:(name,value)=>customThemeValues.set(name,value),
   removeProperty:name=>customThemeValues.delete(name)};
 const customDoc={
-  readyState:'loading',documentElement:{style:customStyle,
+  readyState:'loading',documentElement:{dataset:{},style:customStyle,
     classList:{toggle:()=>{},add:()=>{},remove:()=>{}}},
   head:{append:()=>{}},
   createElement:tag=>({tagName:tag,dataset:{}}),
