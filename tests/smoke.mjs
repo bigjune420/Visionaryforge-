@@ -417,8 +417,7 @@ assert.equal(customThemeValues.get('--vf-card-detail-color'),'#465266','Saved cr
 
 // Creator-owned skin & banner marketplace pilot; paid checkout is intentionally disabled.
 assert.ok(home.includes('href="marketplace.html"'), 'Marketplace accessible from the homepage header');
-assert.ok(home.includes('id="vf-market-promo"'), 'Homepage prominently promotes the creator marketplace');
-assert.ok(home.includes('V.F CREATOR MARKETPLACE') && home.includes('Explore Skins &amp; Banners'), 'Market promotion is branded');
+assert.ok(!home.includes('id="vf-market-promo"'), 'Discover feed stays free of marketplace promotional interruptions');
 assert.ok(account.includes('href="marketplace.html#sell"'), 'Creator Studio links to market design uploads');
 assert.ok(account.includes('href="marketplace-review.html"'), 'Authorized reviewers can navigate to design moderation');
 assert.ok(marketplace.includes('Original creators retain copyright'), 'Creator retains copyright visibly');
