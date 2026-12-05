@@ -363,6 +363,10 @@
       opener.style.setProperty('left','50%','important');
       opener.style.setProperty('right','auto','important');
       opener.style.setProperty('transform','translateX(-50%)','important');
+      opener.style.setProperty('bottom','calc(24px + env(safe-area-inset-bottom, 0px))','important');
+      opener.style.setProperty('z-index','9999','important');
+      opener.style.setProperty('display','flex','important');
+      opener.style.setProperty('visibility','visible','important');
       document.body.append(opener,panel);
     } else {
       document.getElementById('vf-center-customize')?.remove();
