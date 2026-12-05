@@ -357,17 +357,18 @@
       </div>
       <p id="vf-appearance-status" class="vf-message" role="status" aria-live="polite"></p>
     `;
-    const isStudio = /(?:^|\/)earnings\.html$/.test(location.pathname);
+    const isStudio = /(?:^|\/)earnings(?:\.html)?\/?$/.test(location.pathname);
     const toolbar = document.getElementById('vf-bottom');
     if (isStudio) {
-      const dock=document.createElement('div');
+      const dock=document.getElementById('vf-studio-customize-dock') || document.createElement('div');
       dock.id='vf-studio-customize-dock';
       Object.assign(dock.style,{display:'flex',justifyContent:'center',padding:'24px 16px calc(32px + env(safe-area-inset-bottom, 0px))'});
       for(const [name,value] of Object.entries({position:'static',inset:'auto',transform:'none',margin:'0',display:'flex',visibility:'visible','z-index':'auto'})){
         opener.style.setProperty(name,value,'important');
       }
       dock.append(opener);
-      document.body.append(dock,panel);
+      if(!dock.isConnected)document.body.append(dock);
+      document.body.append(panel);
     } else {
       document.getElementById('vf-center-customize')?.remove();
       return;
@@ -507,7 +508,7 @@
   // Ambient mode: local artwork only; never request a marketplace original.
   function initAmbient() {
     const home = /(?:^|\/)(?:index\.html)?$/.test(location.pathname);
-    const studio = /(?:^|\/)earnings\.html$/.test(location.pathname);
+    const studio = /(?:^|\/)earnings(?:\.html)?\/?$/.test(location.pathname);
     const key = 'vf-ambient-v1';
     const delays = [30,60,180,300,600];
     function settings() {
