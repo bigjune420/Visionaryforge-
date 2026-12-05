@@ -351,7 +351,22 @@
       </div>
       <p id="vf-appearance-status" class="vf-message" role="status" aria-live="polite"></p>
     `;
-    document.body.append(opener, panel);
+    const toolbar = document.getElementById('vf-bottom');
+    const studio = toolbar?.querySelector('a[href="earnings.html"]');
+    if (studio) {
+      opener.className = 'vf-studio-customize';
+      opener.textContent = 'Customize';
+      const group = document.createElement('div');
+      group.style.cssText = 'flex:1;min-width:0;max-width:120px;display:flex;flex-direction:column;align-items:center;justify-content:center';
+      studio.before(group); group.append(studio, opener);
+      studio.style.cssText = 'flex:none;min-height:32px;width:100%;padding:0';
+      opener.style.cssText = 'flex:none;min-height:24px;width:100%;padding:0;font-size:10px;color:var(--vf-theme-accent,#c6a5ff)';
+      panel.style.bottom = 'calc(88px + env(safe-area-inset-bottom,0px))';
+      panel.style.maxHeight = 'calc(100dvh - 110px - env(safe-area-inset-bottom,0px))';
+      document.body.append(panel);
+    } else {
+      document.body.append(opener, panel);
+    }
     fontSelect = panel.querySelector('#vf-font-picker');
     modeSelect = panel.querySelector('#vf-photo-mode');
     status = panel.querySelector('#vf-appearance-status');
