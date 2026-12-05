@@ -354,16 +354,25 @@
     const toolbar = document.getElementById('vf-bottom');
     const studio = toolbar?.querySelector('a[href="earnings.html"]');
     if (studio) {
-      opener.className = 'vf-studio-customize';
-      opener.textContent = 'Customize';
-      const group = document.createElement('div');
-      group.style.cssText = 'flex:1;min-width:0;max-width:120px;display:flex;flex-direction:column;align-items:center;justify-content:center';
-      studio.before(group); group.append(studio, opener);
-      studio.style.cssText = 'flex:none;min-height:32px;width:100%;padding:0';
-      opener.style.cssText = 'flex:none;min-height:24px;width:100%;padding:0;font-size:10px;color:var(--vf-theme-accent,#c6a5ff)';
-      panel.style.bottom = 'calc(88px + env(safe-area-inset-bottom,0px))';
-      panel.style.maxHeight = 'calc(100dvh - 110px - env(safe-area-inset-bottom,0px))';
-      document.body.append(panel);
+      const menu = document.createElement('dialog');
+      menu.setAttribute('aria-label','VF Studio menu');
+      menu.style.cssText='position:fixed;inset:auto 8px calc(88px + env(safe-area-inset-bottom,0px)) auto;margin:0;width:min(90vw,320px);padding:16px;background:var(--vf-theme-bg,#191822);color:inherit';
+      const heading=document.createElement('h2');heading.textContent='VF Studio';
+      const trigger=document.createElement('button');trigger.type='button';trigger.innerHTML='<span aria-hidden="true">▥</span>Studio';
+      trigger.setAttribute('aria-haspopup','dialog');
+      trigger.onclick=()=>menu.showModal();
+      studio.replaceWith(trigger);
+      studio.textContent='Creator Studio';studio.style.cssText='display:block;padding:12px;color:inherit;text-decoration:none';
+      opener.className='vf-studio-customize';opener.textContent='Customize appearance';
+      opener.style.cssText='display:block;width:100%;margin:8px 0';
+      const close=document.createElement('button');close.type='button';close.textContent='Close';close.onclick=()=>menu.close();
+      menu.append(heading,studio,opener,close);
+      panel.style.bottom='calc(88px + env(safe-area-inset-bottom,0px))';
+      panel.style.maxHeight='calc(100dvh - 110px - env(safe-area-inset-bottom,0px))';
+      document.body.append(menu,panel);
+      opener.addEventListener('click',()=>menu.close());
+      panel.addEventListener('click',event=>{if(event.target.closest('.vf-close'))trigger.focus();});
+      document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden)queueMicrotask(()=>trigger.focus());});
     } else {
       document.body.append(opener, panel);
     }
