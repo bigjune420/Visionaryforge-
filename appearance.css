@@ -376,3 +376,5 @@ html body .vf-market-card .vf-market-info h3{
 html body .vf-market-card .vf-market-info :is(p,small,span){
   color:var(--vf-card-detail-color)!important;
 }
+
+html body .vf-watch-overlay .vf-engage-actions button,html body .vf-control-preview span{font-family:var(--vf-control-font,system-ui)!important;font-weight:var(--vf-control-weight,700)!important;color:var(--vf-control-color,#fff)!important;background:color-mix(in srgb,var(--vf-control-bg,#17121d) var(--vf-control-opacity,80%),transparent)!important;border-radius:var(--vf-control-radius,24px)!important}.vf-control-preview{padding:12px;background:#30283e;border-radius:10px}.vf-control-preview span{display:inline-block;padding:7px;margin:3px;border:1px solid #ffffff55}.vf-watch-overlay .vf-engage-actions [aria-pressed=true]{outline:2px solid #c6a5ff;outline-offset:-2px}
