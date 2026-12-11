@@ -13,9 +13,13 @@
     return (visibleWidth * visibleHeight) / (rect.width * rect.height);
   }
 
+  function isSystemPiP(media) {
+    return document.pictureInPictureElement === media;
+  }
+
   function pauseOffscreenVideos() {
     for (const video of document.querySelectorAll('video')) {
-      if (!video.paused && visibleFraction(video) < MIN_VISIBLE_FRACTION) {
+      if (!video.paused && !isSystemPiP(video) && visibleFraction(video) < MIN_VISIBLE_FRACTION) {
         video.pause();
       }
     }
@@ -36,11 +40,11 @@
   window.addEventListener('scroll', pauseOffscreenVideos, { passive: true });
   window.addEventListener('resize', pauseOffscreenVideos, { passive: true });
 
-  // Don't leave sound playing when the browser tab/app goes into the background.
+  // Preserve only browser-confirmed PiP; ordinary background media still pauses.
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) return;
     for (const media of document.querySelectorAll('video,audio')) {
-      if (!media.paused) media.pause();
+      if (!media.paused && !isSystemPiP(media)) media.pause();
     }
   });
   window.addEventListener('pagehide', () => {
