@@ -146,7 +146,28 @@ assert.equal(videoB.paused,true,'Scrolling back never auto-resumes a paused vide
 videoB.paused=false;
 fakeDocument.hidden=true;
 documentListeners.get('visibilitychange')();
-assert.equal(videoB.paused,true,'Switching apps pauses playback');
+assert.equal(videoB.paused,true,'Switching apps pauses ordinary playback');
+
+// Browser-confirmed PiP is exempt from scroll and visibility pauses, not single-player or navigation cleanup.
+fakeDocument.pictureInPictureElement=videoB;
+videoB.paused=false;
+videoB.rect=rect(-300,0);
+windowListeners.get('scroll')();
+assert.equal(videoB.paused,false,'Confirmed PiP survives scrolling out of view');
+videoA.paused=false;
+documentListeners.get('visibilitychange')();
+assert.equal(videoA.paused,true,'Ordinary background media still pauses during PiP');
+assert.equal(videoB.paused,false,'Confirmed PiP survives background visibility change');
+fakeDocument.pictureInPictureElement=null;
+documentListeners.get('visibilitychange')();
+assert.equal(videoB.paused,true,'Background playback pauses after PiP ends on visibility check');
+fakeDocument.pictureInPictureElement=videoB;
+videoB.paused=false;videoA.paused=false;
+documentListeners.get('play')({target:videoA});
+assert.equal(videoB.paused,true,'Explicit second playback still stops PiP');
+videoB.paused=false;
+windowListeners.get('pagehide')();
+assert.equal(videoB.paused,true,'Page navigation still cleans up PiP playback');
 
 
 // Ten-second muted preview tests (mocked scroll observer; no real network call).
