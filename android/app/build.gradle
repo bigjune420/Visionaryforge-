@@ -11,11 +11,11 @@ android {
         resValue 'string', 'vf_app_label', 'V.F'
     }
     buildTypes {
-        uploadTest {
+        layoutTest {
             initWith debug
-            applicationIdSuffix '.uploadtest'
-            versionNameSuffix '-upload-test'
-            resValue 'string', 'vf_app_label', 'V.F Test'
+            applicationIdSuffix '.layouttest'
+            versionNameSuffix '-layout-test'
+            resValue 'string', 'vf_app_label', 'V.F Layout Test'
             signingConfig signingConfigs.debug
         }
     }
