@@ -1,4 +1,22 @@
 plugins { id 'com.android.application' version '8.7.3' }
-android { namespace 'com.visionaryforge.app'; compileSdk 35
- defaultConfig { applicationId 'com.visionaryforge.app'; minSdk 26; targetSdk 35; versionCode 1; versionName '0.1' }
+android {
+    namespace 'com.visionaryforge.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.visionaryforge.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1'
+        manifestPlaceholders = [vfAppLabel: 'V.F']
+    }
+    buildTypes {
+        uploadTest {
+            initWith debug
+            applicationIdSuffix '.uploadtest'
+            versionNameSuffix '-upload-test'
+            manifestPlaceholders = [vfAppLabel: 'V.F Test']
+            signingConfig signingConfigs.debug
+        }
+    }
 }
