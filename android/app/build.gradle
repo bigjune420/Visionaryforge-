@@ -1,0 +1,22 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'com.visionaryforge.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.visionaryforge.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1'
+        resValue 'string', 'vf_app_label', 'V.F'
+    }
+    buildTypes {
+        layoutTest {
+            initWith debug
+            applicationIdSuffix '.layouttest'
+            versionNameSuffix '-layout-test'
+            resValue 'string', 'vf_app_label', 'V.F Layout Test'
+            signingConfig signingConfigs.debug
+        }
+    }
+}

@@ -1,12 +1,290 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Visionaryforge | Account</title><style>body{background:#101018;color:#eee;font:16px system-ui;max-width:600px;margin:auto;padding:24px}a{color:#c6a5ff}input,button{box-sizing:border-box;font:inherit;padding:12px;border-radius:8px;border:1px solid #555;background:#252333;color:white;margin:6px 0}input{width:100%}button{cursor:pointer;background:#6240a0}section{margin:24px 0}small{color:#bbb}</style><a href="index.html">← Visionaryforge</a><h1>Creator account</h1><p id="status" role="status">Loading…</p><section id="auth" hidden><form id="login"><label>Email<input id="email" type="email" required autocomplete="email"></label><label>Password<input id="password" type="password" minlength="8" required autocomplete="current-password"></label><button>Sign in</button><button type="button" id="register">Create account</button></form></section><section id="studio" hidden><button id="logout">Sign out</button><h2>Your channel</h2><form id="profile"><label>Display name<input id="name" required maxlength="80"></label><button>Save channel</button></form><h2>Video drafts</h2><form id="draft"><label>Title<input id="title" required maxlength="150"></label><button>Save draft</button></form><ul id="drafts"></ul><small>Draft metadata only. Public video hosting is not connected.</small></section><script type="module">
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Visionaryforge | Account</title><style>body{background:#101018;color:#eee;font:16px system-ui;max-width:600px;margin:auto;padding:24px}a{color:#c6a5ff}input,button{box-sizing:border-box;font:inherit;padding:12px;border-radius:8px;border:1px solid #555;background:#252333;color:white;margin:6px 0}input{width:100%}button{cursor:pointer;background:#6240a0}section{margin:24px 0}small{color:#bbb}#upload-file{padding:8px}#uploads{padding-left:21px}#uploads li{padding:9px 0;overflow-wrap:anywhere}#uploads button{margin-right:8px}#upload-submit:disabled{opacity:.5;cursor:not-allowed}#upload-status{padding:11px 13px;margin:10px 0;border-radius:8px;display:none;font-weight:600;line-height:1.45}#upload-status[data-kind="error"]{display:block;background:#4e2028;border:1px solid #fb7f91;color:#fff}#upload-status[data-kind="ok"]{display:block;background:#1f4136;border:1px solid #5ed0a1;color:#e8fff3}#upload-status[data-kind="info"]{display:block;background:#332950;border:1px solid #947bd2;color:#f3eaff}@media(max-width:520px){#login button{margin:5px 4px 5px 0}body{padding:16px}}</style><link rel="stylesheet" href="creator-studio.css"><link rel="stylesheet" href="appearance.css"><script defer src="appearance.js"></script><a href="index.html">← Visionaryforge</a><h1>Creator account</h1><p id="status" role="status" aria-live="polite">Loading…</p><section id="auth" hidden><form id="login"><label>Email<input id="email" type="email" required autocomplete="email"></label><label>Password<input id="password" type="password" minlength="8" required autocomplete="current-password"></label><button>Sign in</button><button type="button" id="register">Create account</button> <button type="button" id="forgot">Forgot password?</button></form></section><section id="recovery" hidden><h2>Reset your password</h2><p>Choose a new password for your account.</p><form id="reset"><label>New password<input id="newpassword" type="password" minlength="12" autocomplete="new-password" required></label><button type="submit">Save new password</button></form></section><script src="playback-guard.js"></script><section id="studio" hidden><button id="logout">Sign out</button><p><a href="earnings.html" style="display:inline-block;background:#3a2857;border:1px solid #8465bc;padding:12px 16px;border-radius:10px;text-decoration:none;font-weight:700">✦ Open Creator Earnings Studio</a></p><p id="reviewer-link" hidden><a href="review.html" style="display:inline-block;background:#243c3a;border:1px solid #52b29a;padding:12px 16px;border-radius:10px;text-decoration:none;font-weight:700">✓ Review videos for publication</a> <a href="marketplace-review.html" style="display:inline-block;background:#243c3a;border:1px solid #52b29a;padding:12px 16px;border-radius:10px;text-decoration:none;font-weight:700">✓ Review skins &amp; banners</a></p><p><a href="marketplace.html#sell" style="display:inline-block;background:#2b3b53;border:1px solid #809ac6;padding:12px 16px;border-radius:10px;text-decoration:none;font-weight:700">✦ Sell original skins &amp; banners (preview)</a></p><h2>Your channel</h2>
+<p><a id="public-channel-link" href="index.html#community">View your public creator channel</a></p>
+<form id="profile">
+<label>Display name<input id="name" required maxlength="80"></label>
+<label>Channel bio (up to 280 characters)<textarea id="bio" maxlength="280" rows="3" placeholder="Tell viewers what makes your creative work special"></textarea></label>
+<button type="submit">Save channel</button></form><h2>Video uploads &amp; publishing</h2>
+<p><small>Your videos start private. After uploading, request publication review. Only approved videos become visible to viewers.</small></p>
+<p><small><strong>Protect artwork you plan to sell:</strong> Approved video thumbnails and anything displayed publicly can be saved or screenshotted. Do not use the full-resolution original of a paid skin, photo or banner as a public video thumbnail. List it in the marketplace instead, where only a watermarked preview is shown.</small></p>
+<form id="upload-form">
+<label>Video title<input id="upload-title" maxlength="150" required placeholder="Give your video a title"></label>
+<label>Category<select id="upload-category"><option>Music</option><option>Movies</option><option>Shorts</option><option>Gaming</option><option>Education</option><option>Other</option></select></label>
+<label>Video file (MP4 or WebM, max 50 MB)<input id="upload-file" type="file" accept="video/mp4,video/webm" required></label>
+<button id="upload-submit" type="submit">Upload private video</button> <button id="upload-pause" type="button" hidden>Pause upload</button>
+<div id="upload-meter" hidden><progress id="upload-progress" value="0" max="100" style="width:100%;height:17px;margin-top:12px" aria-label="Video upload progress"></progress></div>
+<p id="upload-status" role="alert" aria-live="assertive"></p>
+</form>
+<h3>Your uploaded videos</h3><ul id="uploads"></ul>
+<video id="private-player" controls playsinline hidden style="width:100%;max-height:320px;background:#000"></video>
+<p><small>Private playback uses a time-limited link. Approved videos become discoverable on the homepage; withdrawing an approval stops new public playback links.</small></p>
+<h2>Video drafts</h2><form id="draft"><label>Title<input id="title" required maxlength="150"></label><button>Save draft</button></form><ul id="drafts"></ul><small>Draft metadata only. Public video hosting is not connected.</small></section><script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
 import {url,key} from './config.js';
 const $=id=>document.getElementById(id), status=m=>$('status').textContent=m;
 if(!url||!key){status('Setup required: configure your Supabase project in config.js.');}else{
-const s=createClient(url,key);let user=null;
+const s=createClient(url,key);let user=null,recovery=false;const redirectUrl=new URL('account.html',location.href).href;
+s.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){recovery=true;$('auth').hidden=true;$('studio').hidden=true;$('recovery').hidden=false;status('Choose a new password.')}});
+
 async function run(fn){try{await fn()}catch(e){status(e.message||'Request failed')}}
 function check(r){if(r.error)throw r.error;return r.data}
-async function refresh(){const session=check(await s.auth.getSession());user=session.session?check(await s.auth.getUser())?.user:null; $('auth').hidden=!!user;$('studio').hidden=!user;if(!user){status('Sign in or create an account.');return}status('Signed in as '+user.email);const p=check(await s.from('profiles').select('display_name').eq('id',user.id).maybeSingle());$('name').value=p?.display_name||'';const rows=check(await s.from('video_drafts').select('id,title').eq('owner_id',user.id).order('created_at',{ascending:false}));$('drafts').replaceChildren();for(const row of rows){const li=document.createElement('li');li.textContent=row.title+' ';const b=document.createElement('button');b.textContent='Delete';b.onclick=()=>run(async()=>{check(await s.from('video_drafts').delete().eq('id',row.id));await refresh()});li.append(b);$('drafts').append(li)}}
-$('login').onsubmit=e=>{e.preventDefault();run(async()=>{check(await s.auth.signInWithPassword({email:$('email').value,password:$('password').value}));await refresh()})};$('register').onclick=()=>run(async()=>{if(!$('login').reportValidity())return;const d=check(await s.auth.signUp({email:$('email').value,password:$('password').value}));if(d.session)await refresh();else status('Check your email to confirm your account.')});$('logout').onclick=()=>run(async()=>{check(await s.auth.signOut());await refresh()});$('profile').onsubmit=e=>{e.preventDefault();run(async()=>{check(await s.from('profiles').upsert({id:user.id,display_name:$('name').value.trim()}));await refresh()})};$('draft').onsubmit=e=>{e.preventDefault();run(async()=>{check(await s.from('video_drafts').insert({owner_id:user.id,title:$('title').value.trim()}));$('title').value='';await refresh()})};const session=await s.auth.getSession();if(session.data.session)await run(refresh);else{$('auth').hidden=false;status('Sign in or create an account.')}
+
+const VIDEO_BUCKET='creator-private-videos';
+const THUMBNAIL_BUCKET='creator-thumbnails';
+async function makeThumbnail(file){
+  const image=await createImageBitmap(file);
+  try{
+    const scale=Math.min(1,1280/image.width,720/image.height);
+    const width=Math.max(1,Math.round(image.width*scale));
+    const height=Math.max(1,Math.round(image.height*scale));
+    const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+    const ctx=canvas.getContext('2d');
+    if(!ctx)throw Error('Image resizing is unavailable in this browser.');
+    ctx.drawImage(image,0,0,width,height);
+    let blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.8));
+    if(!blob||blob.type!=='image/webp')blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.78));
+    if(!blob||blob.size<1||blob.size>2*1024*1024)
+      throw Error('Please choose a different picture. Thumbnails must be smaller than 2 MB.');
+    return blob;
+  }finally{image.close?.();}
+}
+const MAX_VIDEO_SIZE=50*1024*1024;
+const formats={'video/mp4':'mp4','video/webm':'webm'};
+const mb=bytes=>(bytes/(1024*1024)).toFixed(1);
+function uploadNotice(message,kind='info'){const el=$('upload-status');el.textContent=message;el.dataset.kind=kind;}
+function validateSelectedVideo(){
+  const file=$('upload-file').files[0];
+  if(!file){uploadNotice('Choose an MP4 or WebM video to test the private uploader.','info');return false;}
+  if(!formats[file.type]){uploadNotice('This file type is not supported. Choose an MP4 or WebM video.','error');return false;}
+  if(file.size===0){uploadNotice('This video file is empty. Please choose a different file.','error');return false;}
+  if(file.size>MAX_VIDEO_SIZE){
+    uploadNotice('Your video is '+mb(file.size)+' MB, but this test uploader accepts only 50 MB. The file was NOT uploaded. Please choose a shorter clip or compress it below 30 MB.','error');
+    return false;
+  }
+  uploadNotice('Ready: '+file.name+' ('+mb(file.size)+' MB of 50 MB maximum). Tap Upload private video.','ok');
+  return true;
+}
+$('upload-file').addEventListener('change',validateSelectedVideo);
+let currentPrivateUrl=null;
+function stopPrivatePlayer(){const player=$('private-player');player.pause();player.removeAttribute('src');player.load();player.hidden=true;currentPrivateUrl=null}
+async function loadUploads(){
+  const list=$('uploads');list.replaceChildren();stopPrivatePlayer();
+  const {data:rows,error:rowsError}=await s.from('creator_uploads')
+    .select('id,title,storage_path,thumbnail_path,category,created_at').eq('owner_id',user.id).order('created_at',{ascending:false});
+  if(rowsError)throw rowsError;
+  const {data:requests,error:reqError}=await s.from('publication_requests')
+    .select('upload_id,status').eq('owner_id',user.id);
+  if(reqError)throw reqError;
+  const states=new Map((requests||[]).map(r=>[r.upload_id,r.status]));
+  if(!rows.length){const li=document.createElement('li');li.textContent='No uploads yet. Upload a video to get started.';list.append(li);return}
+  for(const item of rows){
+    const li=document.createElement('li');
+    li.append(document.createTextNode(item.title+' '));
+    const state=states.get(item.id)||'private';
+    const label=document.createElement('small');
+    label.textContent='['+({private:'Private',pending:'Pending review',approved:'Public — approved',rejected:'Not approved',withdrawn:'Private — withdrawn'}[state]||'Private')+'] ';
+    li.append(label);
+    const play=document.createElement('button');play.type='button';play.textContent='Play';
+    play.onclick=()=>run(async()=>{
+      const {data,error}=await s.storage.from(VIDEO_BUCKET).createSignedUrl(item.storage_path,600);
+      if(error)throw error;
+      const p=$('private-player');p.src=data.signedUrl;p.hidden=false;p.play().catch(()=>{});p.scrollIntoView({behavior:'auto',block:'center'});
+    });
+    li.append(play);
+    const categorySelect=document.createElement('select');
+    categorySelect.setAttribute('aria-label','Category for '+item.title);
+    for(const name of ['Music','Movies','Shorts','Gaming','Education','Other']){
+      const option=document.createElement('option');option.value=name;option.textContent=name;
+      categorySelect.append(option);
+    }
+    categorySelect.value=item.category||'Other';
+    categorySelect.onchange=()=>run(async()=>{
+      check(await s.from('creator_uploads').update({category:categorySelect.value}).eq('id',item.id).eq('owner_id',user.id));
+      uploadNotice('Video category updated.','ok');
+    });
+    li.append(categorySelect);
+    const thumbInput=document.createElement('input');
+    thumbInput.type='file';thumbInput.accept='image/jpeg,image/png,image/webp';thumbInput.hidden=true;
+    thumbInput.setAttribute('aria-label','Choose thumbnail image for '+item.title);
+    const thumbButton=document.createElement('button');thumbButton.type='button';
+    thumbButton.textContent=item.thumbnail_path?'Replace thumbnail':'Add thumbnail';
+    thumbButton.onclick=()=>thumbInput.click();
+    thumbInput.onchange=()=>run(async()=>{
+      const selected=thumbInput.files[0];if(!selected)return;
+      thumbButton.disabled=true;
+      try{
+        uploadNotice('Preparing your cinematic thumbnail…','info');
+        if(!['image/jpeg','image/png','image/webp'].includes(selected.type))
+          throw Error('Please select a JPG, PNG or WebP image.');
+        if(selected.size>16*1024*1024)
+          throw Error('Choose an image smaller than 16 MB to prepare a thumbnail.');
+        const converted=await makeThumbnail(selected);
+        const ext=converted.type==='image/webp'?'webp':'jpg';
+        const path=user.id+'/'+item.id+'-'+crypto.randomUUID()+'.'+ext;
+        const {error:uploadError}=await s.storage.from(THUMBNAIL_BUCKET).upload(path,converted,{contentType:converted.type,upsert:false});
+        if(uploadError)throw uploadError;
+        const {data:saved,error:saveError}=await s.from('creator_uploads')
+          .update({thumbnail_path:path}).eq('id',item.id).eq('owner_id',user.id)
+          .select('id').maybeSingle();
+        if(saveError||!saved){
+          await s.storage.from(THUMBNAIL_BUCKET).remove([path]);
+          throw saveError||Error('Unable to save your thumbnail.');
+        }
+        if(item.thumbnail_path)await s.storage.from(THUMBNAIL_BUCKET).remove([item.thumbnail_path]);
+        await loadUploads();
+        uploadNotice('Thumbnail saved. Approved videos will show this image in Discover.','ok');
+      }catch(e){uploadNotice('Thumbnail not saved: '+e.message,'error')}
+      finally{thumbButton.disabled=false;}
+    });
+    li.append(thumbButton,thumbInput);
+    if(item.thumbnail_path){
+      const {data:signed,error}=await s.storage.from(THUMBNAIL_BUCKET).createSignedUrl(item.thumbnail_path,600);
+      if(!error&&signed?.signedUrl){
+        const image=document.createElement('img');image.src=signed.signedUrl;
+        image.alt='Thumbnail for '+item.title;image.loading='lazy';image.className='creator-thumbnail';
+        li.insertBefore(image,li.firstChild);
+      }
+    }
+    const pub=document.createElement('button');pub.type='button';
+    if(state==='pending'){pub.disabled=true;pub.textContent='Awaiting review';}
+    else if(state==='approved'){pub.textContent='Make private';}
+    else if(state==='rejected'){pub.textContent='Request another review';}
+    else if(state==='withdrawn'){pub.textContent='Request review again';}
+    else{pub.textContent='Request public release';}
+    pub.onclick=()=>run(async()=>{
+      if(state==='pending')return;
+      if(state==='approved'){
+        if(!confirm('Remove this video from public Discover? Existing signed links may work briefly until they expire.'))return;
+        check(await s.from('publication_requests').update({status:'withdrawn'}).eq('upload_id',item.id));
+        await loadUploads();uploadNotice('Your video has been removed from public Discover.','ok');
+      }else{
+        if(!confirm('Submit this video for manual review? It stays private until approved. Only submit content you have rights to publish.'))return;
+        if(state==='private'){
+          check(await s.from('publication_requests').insert({upload_id:item.id,owner_id:user.id}));
+        }else{
+          check(await s.from('publication_requests').update({status:'pending'}).eq('upload_id',item.id));
+        }
+        await loadUploads();uploadNotice('Your video is pending review and is still private.','info');
+      }
+    });
+    li.append(pub);
+    const del=document.createElement('button');del.type='button';del.textContent='Delete';
+    del.onclick=()=>run(async()=>{
+      if(!confirm('Delete this video permanently? It will also disappear from Discover if approved.'))return;
+      const {error:removeError}=await s.storage.from(VIDEO_BUCKET).remove([item.storage_path]);
+      if(removeError)throw removeError;
+      check(await s.from('creator_uploads').delete().eq('id',item.id));
+      if(item.thumbnail_path)await s.storage.from(THUMBNAIL_BUCKET).remove([item.thumbnail_path]);
+      await loadUploads();uploadNotice('Video deleted.','ok');
+    });
+    li.append(del);list.append(li);
+  }
+}
+
+let activeTusUpload=null;
+let uploadPaused=false;
+const pauseBtn=$('upload-pause');
+const meter=$('upload-meter');
+const meterProgress=$('upload-progress');
+pauseBtn.onclick=async()=>{
+  if(!activeTusUpload)return;
+  pauseBtn.disabled=true;
+  try{
+    if(uploadPaused){
+      uploadPaused=false;pauseBtn.textContent='Pause upload';
+      uploadNotice('Resuming your private video upload…','info');
+      activeTusUpload.start();
+    }else{
+      await activeTusUpload.abort();
+      uploadPaused=true;pauseBtn.textContent='Resume upload';
+      uploadNotice('Upload paused. Tap Resume upload to continue.','info');
+    }
+  }catch(error){uploadNotice('Unable to pause/resume: '+error.message,'error')}
+  finally{pauseBtn.disabled=false}
+};
+$('upload-form').onsubmit=async e=>{
+  e.preventDefault();
+  if(activeTusUpload){uploadNotice('An upload is already underway. Pause or finish it before starting another.','info');return}
+  if(!user){uploadNotice('Sign in first.','error');return}
+  const file=$('upload-file').files[0],title=$('upload-title').value.trim();
+  if(!file||!title){uploadNotice('Select a video and enter a title.','error');return}
+  if(!validateSelectedVideo())return;
+  const submit=$('upload-submit'), fileInput=$('upload-file');
+  submit.disabled=true;submit.textContent='Uploading…';
+  fileInput.disabled=true;meter.hidden=false;meterProgress.value=0;
+  pauseBtn.hidden=true;pauseBtn.textContent='Pause upload';uploadPaused=false;
+  uploadNotice('Preparing resumable upload of '+mb(file.size)+' MB…','info');
+  let resumeKey=null, storagePath=null;
+  try{
+    const {data:{session},error:sessionError}=await s.auth.getSession();
+    if(sessionError)throw sessionError;
+    if(!session?.access_token)throw Error('Session expired. Please sign in again.');
+    // This key maps the same selected file to the same private storage path on retry.
+    resumeKey='vf-private-upload:'+user.id+':'+file.name+':'+file.size+':'+file.lastModified;
+    try{storagePath=localStorage.getItem(resumeKey)}catch{}
+    if(!storagePath?.startsWith(user.id+'/')||!storagePath.endsWith('.'+formats[file.type])){
+      storagePath=user.id+'/'+crypto.randomUUID()+'.'+formats[file.type];
+      try{localStorage.setItem(resumeKey,storagePath)}catch{}
+    }
+    // Lazy-load so a temporary CDN issue cannot break creator login or channel management.
+    const tus=await import('https://cdn.jsdelivr.net/npm/tus-js-client@4/+esm');
+    const projectId=new URL(url).hostname.split('.')[0];
+    await new Promise((resolve,reject)=>{
+      let lastPercent=-1;
+      const upload=new tus.Upload(file,{
+        endpoint:'https://'+projectId+'.storage.supabase.co/storage/v1/upload/resumable',
+        retryDelays:[0,3000,5000,10000,20000],
+        headers:{authorization:'Bearer '+session.access_token,apikey:key},
+        uploadDataDuringCreation:true,
+        // Keep resume attempts scoped to this creator and private object path.
+        fingerprint:()=>Promise.resolve('vf-private:'+user.id+':'+storagePath),
+        removeFingerprintOnSuccess:true,
+        chunkSize:6*1024*1024,
+        metadata:{bucketName:VIDEO_BUCKET,objectName:storagePath,contentType:file.type,cacheControl:'3600'},
+        onError:reject,
+        onSuccess:resolve,
+        onProgress:(sent,total)=>{
+          const percent=Math.min(100,Math.floor(100*sent/total));
+          meterProgress.value=percent;
+          if(percent!==lastPercent){
+            lastPercent=percent;
+            uploadNotice('Uploading '+percent+'% — '+mb(sent)+' of '+mb(total)+' MB. Keep this page open.','info');
+          }
+        }
+      });
+      activeTusUpload=upload;
+      pauseBtn.hidden=false;
+      upload.findPreviousUploads().catch(()=>[]).then(previous=>{
+        if(previous.length)upload.resumeFromPreviousUpload(previous[0]);
+        upload.start();
+      }).catch(reject);
+    });
+    activeTusUpload=null;pauseBtn.hidden=true;
+    uploadNotice('Video uploaded. Saving it to your private library…','info');
+    const saved=await s.from('creator_uploads').insert({
+      owner_id:user.id,title,storage_path:storagePath,mime_type:file.type,file_size_bytes:file.size,category:$('upload-category').value
+    });
+    if(saved.error){
+      // Avoid leaving an unlisted video behind when the metadata write fails.
+      const removed=await s.storage.from(VIDEO_BUCKET).remove([storagePath]);
+      if(removed.error)throw Error('Metadata save failed. The file may still be stored privately: '+saved.error.message);
+      throw saved.error;
+    }
+    try{localStorage.removeItem(resumeKey)}catch{}
+    $('upload-form').reset();
+    await loadUploads();
+    uploadNotice('Success! Your private video is in Your uploaded videos. It is not published to viewers.','ok');
+  }catch(error){
+    uploadNotice('Upload not completed: '+(error?.message||'Connection interrupted')+'. Select the same file and try again to resume. Your video is not public.','error');
+  }finally{
+    activeTusUpload=null;pauseBtn.hidden=true;uploadPaused=false;
+    submit.disabled=false;submit.textContent='Upload private video';
+    fileInput.disabled=false;
+  }
+};
+
+async function refresh(){if(recovery)return;const session=check(await s.auth.getSession());user=session.session?check(await s.auth.getUser())?.user:null; $('auth').hidden=!!user;$('studio').hidden=!user;if(!user){stopPrivatePlayer();status('Sign in or create an account.');return}status('Signed in as '+user.email);const reviewerResult=await s.from('platform_reviewers').select('user_id').eq('user_id',user.id).maybeSingle();$('reviewer-link').hidden=!!reviewerResult.error||!reviewerResult.data;await loadUploads().catch(e=>{$('upload-status').textContent='Unable to load private uploads: '+e.message});const p=check(await s.from('profiles').select('display_name,bio').eq('id',user.id).maybeSingle());$('name').value=p?.display_name||'';$('bio').value=p?.bio||'';$('public-channel-link').href='channel.html?id='+encodeURIComponent(user.id);const rows=check(await s.from('video_drafts').select('id,title').eq('owner_id',user.id).order('created_at',{ascending:false}));$('drafts').replaceChildren();for(const row of rows){const li=document.createElement('li');li.textContent=row.title+' ';const b=document.createElement('button');b.textContent='Delete';b.onclick=()=>run(async()=>{check(await s.from('video_drafts').delete().eq('id',row.id));await refresh()});li.append(b);$('drafts').append(li)}}
+$('login').onsubmit=e=>{e.preventDefault();run(async()=>{check(await s.auth.signInWithPassword({email:$('email').value,password:$('password').value}));await refresh()})};$('register').onclick=()=>run(async()=>{if(!$('login').reportValidity())return;const d=check(await s.auth.signUp({email:$('email').value.trim(),password:$('password').value,options:{emailRedirectTo:redirectUrl}}));if(d.session)await refresh();else status('Check your email to confirm your account.')});$('forgot').onclick=()=>run(async()=>{const email=$('email').value.trim();if(!email||!$('email').checkValidity()){status('Enter a valid email first.');return}check(await s.auth.resetPasswordForEmail(email,{redirectTo:redirectUrl}));status('If this email has an account, check your inbox for reset instructions.')});
+$('reset').onsubmit=e=>{e.preventDefault();run(async()=>{check(await s.auth.updateUser({password:$('newpassword').value}));recovery=false;$('recovery').hidden=true;$('newpassword').value='';await refresh();status('Password updated. Your account is ready.')})};
+$('logout').onclick=()=>run(async()=>{check(await s.auth.signOut());await refresh()});$('profile').onsubmit=e=>{e.preventDefault();run(async()=>{check(await s.from('profiles').upsert({id:user.id,display_name:$('name').value.trim(),bio:$('bio').value.trim()}));await refresh();status('Creator channel saved.')})};$('draft').onsubmit=e=>{e.preventDefault();run(async()=>{check(await s.from('video_drafts').insert({owner_id:user.id,title:$('title').value.trim()}));$('title').value='';await refresh()})};await run(refresh)
 }
 </script></html>
