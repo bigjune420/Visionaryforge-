@@ -22,6 +22,7 @@ public class MainActivity extends Activity {
    if(uri==null || !"content".equals(uri.getScheme()) ||
        !android.provider.DocumentsContract.isDocumentUri(this,uri))return false;
    try {
+     if(checkUriPermission(uri,android.os.Process.myPid(),android.os.Process.myUid(),android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)!=android.content.pm.PackageManager.PERMISSION_GRANTED)return false;
      String type=getContentResolver().getType(uri);
      return type!=null && (type.startsWith("image/")||type.startsWith("video/")||type.startsWith("audio/"));
    }catch(RuntimeException rejected){return false;}
