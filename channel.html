@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0c16">
+<title>Creator Channel | Visionaryforge</title>
+<style>*{box-sizing:border-box}body{margin:0;font:16px system-ui;background:#0b0c16;color:#f5f3ff}header{position:sticky;top:0;background:#101420;z-index:5;padding:15px 20px;display:flex;align-items:center;gap:18px;border-bottom:1px solid #414158}a{color:#cfbcff}.brand{font:bold italic 33px Georgia,serif;text-decoration:none;color:#e4d7ff}
+main{max-width:1160px;margin:0 auto;padding:20px}#channel-banner{min-height:235px;border-radius:20px;background:radial-gradient(ellipse at 76% 25%,#bf7c7a70,transparent 47%),radial-gradient(ellipse at 27% 85%,#197e8d69,transparent 55%),linear-gradient(110deg,#292046,#192944);border:1px solid #736394;display:flex;flex-wrap:wrap;align-items:flex-end;gap:18px;padding:28px;box-shadow:0 20px 42px #0007}
+#avatar{width:86px;height:86px;display:grid;place-items:center;background:linear-gradient(135deg,#fff,#c2b4e9,#73b5c0);color:#201d36;border-radius:50%;font:italic bold 32px Georgia,serif;border:4px solid #fffa;box-shadow:0 6px 20px #0006}
+#profile h1{font-size:clamp(30px,6vw,52px);margin:0;line-height:1.2}#bio{margin:9px 0;color:#ded5eb;max-width:650px;overflow-wrap:anywhere}
+#channel-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin:26px 0}
+#channel-tools h2{margin:0;font-size:28px}#channel-search{border:1px solid #63647d;background:#18192d;color:#fff;padding:12px 14px;border-radius:10px;font:inherit;max-width:100%;min-width:190px}
+#channel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,275px),1fr));gap:19px}
+.channel-card{background:linear-gradient(140deg,#22233b,#101722);border:1px solid #4b5270;border-radius:15px;padding:10px;overflow:hidden}
+.channel-card[hidden]{display:none}.channel-card h3{margin:13px 6px 9px;font-size:19px}.channel-card small{display:block;margin:0 6px 8px;color:#bbbdd2}
+.stage{aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:11px;background:linear-gradient(120deg,#683e77,#137884)}
+.stage::before{content:"V.F";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:italic bold 48px Georgia,serif;color:#ffffff65}
+.stage video,.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.stage video[hidden]{display:none}
+.stage .play{position:absolute;inset:0;width:100%;height:100%;border:0;background:linear-gradient(0deg,#02030aa0,transparent);color:white;font:bold 18px system-ui;cursor:pointer}
+.stage .hint{position:absolute;bottom:7px;left:7px;background:#050710cc;padding:5px 7px;border-radius:5px;font-size:11px;pointer-events:none}
+.stage.previewing .play{inset:auto 7px 7px auto;width:auto;height:auto;border-radius:8px;background:#14182be9;padding:10px;font-size:13px}
+#channel-watch[hidden]{display:none}#channel-watch{border:1px solid #655582;background:#121420;border-radius:15px;padding:15px;margin:24px 0}
+#channel-watch video{display:block;width:100%;max-height:70vh;background:black}
+#status{color:#d2c5eb;font-size:14px}.tag{border:1px solid #6f769f;border-radius:40px;display:inline-block;margin:0 6px 5px;padding:4px 9px;color:#dee2ff;font-size:12px}
+@media(max-width:620px){main{padding:14px}#channel-banner{padding:20px;min-height:230px}#avatar{width:66px;height:66px;font-size:26px}#channel-grid{grid-template-columns:1fr}}
+</style><link rel="stylesheet" href="premium.css"><link rel="stylesheet" href="appearance.css"><script defer src="appearance.js"></script></head>
+<body><header><a href="index.html" class="brand">V.F</a><a href="index.html#community">Discover</a><a href="account.html">Creator Studio</a></header>
+<main><section id="channel-banner"><div id="avatar" aria-hidden="true">V.F</div><div id="profile"><h1 id="channel-name">Creator Channel</h1><p id="bio">Loading channel…</p></div></section>
+<section id="channel-watch" hidden></section>
+<div id="channel-tools"><div><h2>Public Releases</h2><p id="status" role="status" aria-live="polite">Loading approved videos…</p></div><input id="channel-search" type="search" aria-label="Search this channel" placeholder="Search this channel"></div>
+<div id="channel-grid"></div></main>
+<script src="playback-guard.js"></script><script src="auto-preview.js"></script>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
+import {url,key} from './config.js';
+const s=createClient(url,key),grid=document.getElementById('channel-grid'),watch=document.getElementById('channel-watch'),status=document.getElementById('status');
+const channelId=new URLSearchParams(location.search).get('id')||'';
+const validId=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(channelId);
+const make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
+let latest=0;
+if(!validId){document.getElementById('bio').textContent='That channel address is invalid.';status.textContent='No channel found.';}
+else{
+  const {data:profile,error:profileError}=await s.from('profiles').select('display_name,bio').eq('id',channelId).maybeSingle();
+  const display=profile?.display_name||'Visionaryforge Creator';
+  document.title=display+' | V.F';
+  document.getElementById('channel-name').textContent=display;
+  document.getElementById('bio').textContent=profile?.bio||'Original films, music and stories on Visionaryforge.';
+  document.getElementById('avatar').textContent=display.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
+  try{
+    if(profileError)throw profileError;
+    const {data:approved,error:approvalError}=await s.from('publication_requests').select('upload_id').eq('status','approved').limit(100);
+    if(approvalError)throw approvalError;
+    if(!approved?.length){status.textContent='No approved videos published yet.';}
+    else{
+      const {data:videos,error:videoError}=await s.from('creator_uploads')
+        .select('id,title,storage_path,thumbnail_path,category,created_at')
+        .in('id',approved.map(p=>p.upload_id)).eq('owner_id',channelId)
+        .order('created_at',{ascending:false});
+      if(videoError)throw videoError;
+      for(const video of videos||[]){
+        const article=make('article');article.className='channel-card';article.dataset.title=video.title.toLowerCase();
+        const stage=make('div');stage.className='stage';
+        if(video.thumbnail_path){
+          const {data:signed,error:e}=await s.storage.from('creator-thumbnails').createSignedUrl(video.thumbnail_path,600);
+          if(!e&&signed){const img=make('img');img.src=signed.signedUrl;img.alt='Thumbnail for '+video.title;img.loading='lazy';stage.append(img);}
+        }
+        const preview=make('video');preview.muted=true;preview.playsInline=true;preview.hidden=true;preview.preload='none';preview.tabIndex=-1;preview.setAttribute('aria-hidden','true');preview.className='inline-preview';
+        const play=make('button','▶ Play');play.className='play';
+        const hint=make('span','4s muted auto-preview');hint.className='hint';
+        stage.append(preview,play,hint);
+        const title=make('h3',video.title),cat=make('span',video.category||'Other');cat.className='tag';
+        play.onclick=async()=>{
+          window.VFAutoPreview?.cancel();
+          const req=++latest;play.disabled=true;
+          try{
+            const {data,error}=await s.storage.from('creator-private-videos').createSignedUrl(video.storage_path,600);
+            if(error)throw error;
+            if(req!==latest)return;
+            const old=watch.querySelector('video');if(old){old.pause();old.removeAttribute('src');old.load();}
+            const player=make('video');player.controls=true;player.playsInline=true;player.src=data.signedUrl;
+            watch.replaceChildren(make('h3',video.title),player);
+            watch.hidden=false;watch.scrollIntoView({behavior:'auto',block:'start'});
+            player.play().catch(()=>{});
+          }catch(e){status.textContent='Could not play video: '+e.message;}
+          finally{play.disabled=false;}
+        };
+        const info=make('div');info.className='vf-card-info';info.append(title,cat);article.append(stage,info);grid.append(article);
+        window.VFAutoPreview?.watch(stage,preview,hint,async()=>{
+          const {data,error}=await s.storage.from('creator-private-videos').createSignedUrl(video.storage_path,600);
+          if(error)throw error;
+          return data.signedUrl;
+        });
+      }
+      status.textContent=videos.length===1?'1 approved video':videos.length+' approved videos';
+      if(!videos.length)status.textContent='No approved videos on this channel yet.';
+    }
+  }catch(e){status.textContent='Unable to load channel: '+e.message;}
+}
+document.getElementById('channel-search').addEventListener('input',event=>{
+  const term=event.target.value.trim().toLowerCase();
+  window.VFAutoPreview?.cancel();
+  for(const card of grid.children)card.hidden=!card.dataset.title.includes(term);
+});
+</script></body></html>
