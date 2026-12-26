@@ -24,16 +24,16 @@ Assess V.F Media archive integration and merchandise co-branding; EasyPost plann
 
 ## 2026-12-26 — owner-reported functional acceptance
 
-The owner reports passing upload, sign-in, video engagement controls (like/dislike, subscribe, comments, share), fullscreen and automatic PiP. The owner also confirmed the requested reopen/persistence, cross-account visibility/engagement and playback on another phone checks worked. This is owner-reported device evidence; exact APK/site revision, device/OS, account setup and individual test evidence are not yet recorded. Do not treat this as independent security verification. The README still describes browser-local uploads, so reconcile the actual tested environment and storage behavior before claiming shared publishing.
+The owner reports passing upload, sign-in, video engagement controls (like/dislike, subscribe, comments, share), fullscreen and automatic PiP. The owner also confirmed the requested reopen/persistence, cross-account visibility/engagement and playback on another phone checks worked. The owner subsequently clarified that these tests were performed on the staging website, not the installed Android APK. This is owner-reported browser/device evidence; exact tested website URL and deployed revision, device/OS, account setup and individual test evidence are not yet recorded. Native Android APK acceptance remains pending. Do not treat this as independent security verification. The README still describes browser-local uploads, so reconcile the actual tested environment and storage behavior before claiming shared publishing.
 
 Known CI evidence at the time of this entry:
 - Website static checks #337 succeeded on `3bacc32ed933c6b17eb55fa2a6ae556edb39d841`.
 - Android APK build #12 succeeded on `66dab474f00cc52fe838ffdb3668d0afc76da35d`; not the same revision.
-- The repository contains `beta/VF-layout-test-9b16900.apk`; do not assume it is the exact APK tested by the owner.
+- The repository contains `beta/VF-layout-test-9b16900.apk`; this APK was not the target of the reported staging-website test.
 
 ## Closed beta preparation — proposed initial cohort: 10–20 invited adult testers
 
-1. Identify the exact owner-tested APK filename/version or website URL. Reconcile it with staging, and generate a matching verified build and checksum when necessary. Confirm installer access on a phone not signed in to the owner's GitHub account.
+1. Identify the exact owner-tested staging website URL and deployed revision. Confirm access from an independent browser session. Separately generate a matching verified Android build and checksum when necessary; confirm installer access on a phone not signed in to the owner's GitHub account.
 2. Run the Accounts and Storage security gates above using synthetic test accounts and non-sensitive, owned test videos. Confirm private drafts cannot be accessed or modified by other accounts; confirm shared publishing works as intended. Do not invite real users before these gates and a private test environment are verified.
 3. Invite a small, consent-based cohort using individual messages after gate review; no public release or paid services. Ask testers to report device/Android version, exact build, steps, expected vs actual results, and sanitized screenshots if useful. Never request passwords or personal media.
 4. Test installation, sign-in/recovery, video upload and playback, all engagement controls, persistence, two-account visibility, scroll pause/resume, PiP and fullscreen, poor-network recovery, accessibility and account isolation.
