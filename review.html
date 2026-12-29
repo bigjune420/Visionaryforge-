@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V.F | Publication Review</title>
+<style>
+*{box-sizing:border-box}body{font:16px system-ui,-apple-system,sans-serif;margin:0;background:#0b0b12;color:#eee}
+a{color:#c9adff}header{background:#161421;border-bottom:1px solid #3d3454;padding:18px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.logo{font:bold italic 32px Georgia,serif;color:#d5baff;text-decoration:none;text-shadow:0 1px 14px #8666bc}
+main{max-width:900px;margin:0 auto;padding:24px 18px 70px}
+h1{font-size:clamp(29px,6vw,44px)}.intro{color:#bdb6c9}
+.review{border:1px solid #524363;background:linear-gradient(125deg,#252037,#171620);border-radius:16px;margin:18px 0;padding:20px}
+button{font:inherit;color:#fff;background:#6d45b0;border:0;border-radius:9px;padding:11px 14px;cursor:pointer;margin:6px 8px 6px 0}
+button:disabled{opacity:.55;cursor:wait}.approve{background:#176e5a}.reject{background:#7b3646}
+video{display:block;width:100%;max-height:420px;background:#000;border-radius:10px;margin:12px 0}video[hidden]{display:none}
+.tag{color:#c5b3e0;font-size:13px}.warning{border-left:3px solid #b697e9;background:#2b233b;padding:14px;border-radius:5px}
+#state{padding:12px 0;color:#eadcfb;min-height:24px}.hidden{display:none}
+</style><link rel="stylesheet" href="appearance.css"><script defer src="appearance.js"></script></head><body>
+<header><a class="logo" href="index.html">V.F</a><a href="account.html">Creator account</a><a href="index.html#community">Public Discover</a></header>
+<main><p class="tag">VISIONARYFORGE · TRUST &amp; SAFETY</p><h1>Publication Review</h1>
+<p class="intro">Only authorized reviewers may publish videos. All submitted uploads remain private until approved.</p>
+<div class="warning"><strong>Review checklist:</strong> Play the video and evaluate whether it is suitable for public release, including creator rights, prohibited content, and safety. Approving gives visitors access to the video using a time-limited playback link.</div>
+<p id="state" role="status" aria-live="polite">Checking reviewer access…</p>
+<section id="queue" hidden><h2>Waiting for approval</h2><div id="pending"></div></section>
+</main><script src="playback-guard.js"></script><script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
+import {url,key} from './config.js';
+const s=createClient(url,key);
+const state=document.getElementById('state');
+const pendingEl=document.getElementById('pending');
+const bucket='creator-private-videos';
+const {data:{user},error:authError}=await s.auth.getUser();
+if(authError||!user){state.textContent='Please sign in to your creator account first.';}
+else{
+ const {data:reviewer,error:reviewError}=await s.from('platform_reviewers').select('user_id').eq('user_id',user.id).maybeSingle();
+ if(reviewError||!reviewer){state.textContent='Your account does not have reviewer access. Videos remain private.';}
+ else {
+   document.getElementById('queue').hidden=false;
+   async function loadQueue(){
+      pendingEl.querySelectorAll('video').forEach(video=>video.pause());pendingEl.replaceChildren();state.textContent='Loading review requests…';
+      const {data:requests,error}=await s.from('publication_requests')
+       .select('upload_id,owner_id,status,requested_at')
+       .eq('status','pending').order('requested_at',{ascending:true}).limit(60);
+      if(error){state.textContent='Unable to load review requests: '+error.message;return;}
+      if(!requests.length){state.textContent='All caught up — no videos are waiting for review.';return;}
+      const {data:uploads,error:uploadError}=await s.from('creator_uploads')
+       .select('id,title,storage_path,file_size_bytes,mime_type')
+       .in('id',requests.map(r=>r.upload_id));
+      if(uploadError){state.textContent='Unable to load video information: '+uploadError.message;return;}
+      const byId=new Map(uploads.map(v=>[v.id,v]));
+      state.textContent=requests.length+' video(s) pending review.';
+      for(const request of requests){
+         const file=byId.get(request.upload_id);
+         if(!file)continue;
+         const article=document.createElement('article');article.className='review';
+         const title=document.createElement('h3');title.textContent=file.title;
+         const info=document.createElement('p');info.className='tag';
+         info.textContent='MP4/WebM upload · '+(file.file_size_bytes/1048576).toFixed(1)+' MB · Submitted '+new Date(request.requested_at).toLocaleDateString();
+         const preview=document.createElement('button');preview.textContent='Preview video';preview.type='button';
+         const video=document.createElement('video');video.controls=true;video.playsInline=true;video.hidden=true;
+         preview.onclick=async()=>{
+           preview.disabled=true;
+           try{
+             const {data:signed,error:signError}=await s.storage.from(bucket).createSignedUrl(file.storage_path,600);
+             if(signError)throw signError;
+             video.src=signed.signedUrl;video.hidden=false;video.load();video.scrollIntoView({behavior:'auto',block:'center'});await video.play().catch(()=>{});
+             preview.textContent='Refresh preview link';
+           }catch(e){state.textContent='Preview failed: '+e.message;}
+           finally{preview.disabled=false;}
+         };
+         const approve=document.createElement('button');approve.className='approve';approve.textContent='Approve for public viewing';
+         const reject=document.createElement('button');reject.className='reject';reject.textContent='Reject publication';
+         async function decide(status){
+           if(!confirm(status==='approved'?'Approve this video for the public Discover page?':'Reject this video? It will stay private.'))return;
+           approve.disabled=true;reject.disabled=true;state.textContent='Saving review decision…';
+           const {data:decision,error:decisionError}=await s.from('publication_requests')
+             .update({status}).eq('upload_id',request.upload_id).eq('status','pending')
+             .select('upload_id,status').maybeSingle();
+           if(decisionError||!decision){
+             state.textContent='Decision failed: '+(decisionError?.message||'Request no longer pending.');
+             approve.disabled=false;reject.disabled=false;return;
+           }
+           video.pause();video.removeAttribute('src');video.load();
+           await loadQueue();
+         }
+         approve.onclick=()=>decide('approved');reject.onclick=()=>decide('rejected');
+         article.append(title,info,preview,video,approve,reject);pendingEl.append(article);
+      }
+   }
+   await loadQueue();
+ }
+}
+</script></body></html>
