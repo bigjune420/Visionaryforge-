@@ -521,3 +521,78 @@ new AsyncFunction(marketModule[1].replace(/^import .*$/gm,''));
 new AsyncFunction(marketReviewModule[1].replace(/^import .*$/gm,''));
 
 console.log('Static smoke checks passed. Live auth, email and isolation still require a staging test.');
+
+
+// Android picker and actual private-upload entry point regression checks.
+const nativeActivity=file('android/app/src/main/java/com/visionaryforge/app/MainActivity.java');
+assert.match(home,/href="account\.html#video-uploads">Upload video/);
+assert.match(home,/Save video on this device only/);
+assert.match(account,/id="video-uploads"/);
+assert.match(nativeActivity,/ACTION_OPEN_DOCUMENT/);
+assert.match(nativeActivity,/ACTION_GET_CONTENT/);
+assert.doesNotMatch(nativeActivity,/DocumentsContract\.isDocumentUri/);
+assert.match(nativeActivity,/checkUriPermission/);
+assert.match(nativeActivity,/trustedPage\(web\)/);
+assert.match(nativeActivity,/playing&&pendingMedia==null/);
+assert.match(nativeActivity,/setAllowFileAccess\(false\)/);
+assert.doesNotMatch(file('android/app/src/main/AndroidManifest.xml'),/READ_MEDIA|READ_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE/);
+
+// Exercise the real validation and submit functions with mock storage and a
+// standard File/Blob. No live upload, user token or cloud write is performed.
+const validationSource=account.slice(account.indexOf('const MAX_VIDEO_SIZE='),account.indexOf('let currentPrivateUrl='));
+const submitSource=account.slice(account.indexOf('let activeTusUpload=null;'),account.indexOf('async function refresh()'));
+const fields=new Map();
+const field=id=>{
+  if(!fields.has(id))fields.set(id,{files:[],dataset:{},disabled:false,addEventListener(){},reset(){}});
+  return fields.get(id);
+};
+field('upload-title').value='Test';
+field('upload-category').value='Other';
+const calls=[];
+let failStorage=false, failMetadata=false, sessionOwner='test-owner';
+const mockStorage={
+  upload:async(path,body,options)=>{calls.push(['upload',path,body.type,options]);return {error:failStorage?new Error('network failure'):null}},
+  remove:async paths=>{calls.push(['remove',paths]);return {error:null}}
+};
+const mockDb={
+  auth:{getSession:async()=>({data:{session:{access_token:'mock',user:{id:sessionOwner}}},error:null})},
+  storage:{from:bucket=>{assert.equal(bucket,'creator-private-videos');return mockStorage}},
+  from:table=>({insert:async row=>{assert.equal(table,'creator_uploads');calls.push(['insert',row]);return {error:failMetadata?new Error('metadata failure'):null}}})
+};
+const uploadContext={
+  $:field,s:mockDb,user:{id:'test-owner'},VIDEO_BUCKET:'creator-private-videos',
+  Uint8Array,crypto:{randomUUID:()=> 'generated-id'},localStorage:{removeItem(){},getItem(){return null},setItem(){}},
+  loadUploads:async()=>{}
+};
+runInNewContext(validationSource+'\n'+submitSource,uploadContext);
+const mp4=new File([new Uint8Array([0,0,0,16,102,116,121,112,105,115,111,109,0,0,0,0])],'phone.MP4',{type:''});
+field('upload-file').files=[mp4];
+await field('upload-form').onsubmit({preventDefault(){}});
+assert.equal(calls[0][0],'upload');
+assert.equal(calls[0][1],'test-owner/generated-id.mp4');
+assert.equal(calls[0][2],'video/mp4');
+assert.equal(calls[0][3].upsert,false);
+assert.equal(calls[1][1].mime_type,'video/mp4');
+assert.equal(calls[1][1].owner_id,'test-owner');
+assert.equal(field('upload-status').dataset.kind,'ok');
+assert.equal(field('logout').disabled,false);
+calls.length=0;
+failStorage=true;
+await field('upload-form').onsubmit({preventDefault(){}});
+assert.equal(calls.length,1,'Storage failure cannot create a database row');
+assert.match(field('upload-status').textContent,/network failure/);
+assert.equal(field('upload-submit').disabled,false);
+failStorage=false;failMetadata=true;calls.length=0;
+await field('upload-form').onsubmit({preventDefault(){}});
+assert.equal(calls[2][0],'remove','Definite metadata failure cleans up the private file');
+failMetadata=false;calls.length=0;sessionOwner='another-owner';
+await field('upload-form').onsubmit({preventDefault(){}});
+assert.equal(calls.length,0,'Session mismatch cannot upload');
+sessionOwner='test-owner';
+field('upload-file').files=[new File(['not a video'],'fake.mp4')];
+await field('upload-form').onsubmit({preventDefault(){}});
+assert.equal(calls.length,0,'Unknown MIME with invalid signature is rejected');
+field('upload-file').files=[{name:'huge.mp4',type:'video/mp4',size:52428801}];
+await field('upload-form').onsubmit({preventDefault(){}});
+assert.equal(calls.length,0,'Oversized files are rejected before network access');
+console.log('Android upload entry point, validation and mocked private upload checks passed.');
